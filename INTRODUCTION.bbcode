@@ -1,0 +1,91 @@
+[SIZE=5][B]AdvancedBans[/B][/SIZE]
+
+[SIZE=4][B]Description[/B][/SIZE]
+
+AdvancedBans is a complete punishment system for Paper servers: tempbans and
+permbans with IP-range bans, tempmutes, warns with auto-escalation, staff
+notes, freeze, teleport, evidence history, and a customizable ban screen. It
+is built to run on a busy network without touching the main thread.
+
+Requires [B]Paper 26.3 and Java 25[/B]. Buy it, drop the jar in [I]plugins/[/I], paste
+your license key into [I]config.yml[/I], and you're done.
+
+[SIZE=4][B]Features[/B][/SIZE]
+
+[LIST]
+[*]Tempbans with [B]IP bans[/B] (IPv4 + IPv6 /64 prefixes, private-IP protection)
+[*]Permanent bans (account, with optional IP)
+[*]Tempmutes blocking chat, commands, signs, and books
+[*]Warns with automatic mute escalation
+[*]Freeze mode and cross-world teleport (tp / tphere / tpback)
+[*]Every punishment gets a unique ID (no 0/O, 1/l look-alikes)
+[*]Ban-evasion alerts: alts sharing a banned IP are blocked and reported to staff
+[*]Paged history, alt detection, staff history, private notes
+[*]Discord webhook for punishments
+[*]Public API + cancellable events for other plugins
+[/LIST]
+
+[SIZE=4][B]Commands (all under /ab)[/B][/SIZE]
+
+[TABLE]
+[TR][TD][B]Command[/B][/TD][TD][B]Description[/B][/TD][/TR]
+[TR][TD]/ab tempban \<user> \<duration> \<reason>[/TD][TD]Ban the account and its IP for a duration[/TD][/TR]
+[TR][TD]/ab tempmute \<user> \<duration> \<reason>[/TD][TD]Mute chat, commands, signs, and books[/TD][/TR]
+[TR][TD]/ab permban \<user> [reason][/TD][TD]Permanent ban (add -ip for an IP ban)[/TD][/TR]
+[TR][TD]/ab unban \<user> [reason][/TD][TD]Lift a ban (and its IP ban)[/TD][/TR]
+[TR][TD]/ab unmute \<user> [reason][/TD][TD]Lift a mute[/TD][/TR]
+[TR][TD]/ab kick \<user> \<reason>[/TD][TD]Kick a player[/TD][/TR]
+[TR][TD]/ab warn \<user> \<reason>[/TD][TD]Warn, with auto-mute escalation[/TD][/TR]
+[TR][TD]/ab check \<user>[/TD][TD]Current ban/mute, time left, ID, warn count[/TD][/TR]
+[TR][TD]/ab history \<user> [page][/TD][TD]Full evidence record[/TD][/TR]
+[TR][TD]/ab alts \<user>[/TD][TD]Other accounts on the same IP[/TD][/TR]
+[TR][TD]/ab banlist [page] / /ab mutelist [page][/TD][TD]Active punishments[/TD][/TR]
+[TR][TD]/ab note \<user> \<text>[/TD][TD]Private staff note[/TD][/TR]
+[TR][TD]/ab staffhistory \<staff> [page][/TD][TD]What a staff member issued[/TD][/TR]
+[TR][TD]/ab freeze \<player>[/TD][TD]Screenshare-style freeze[/TD][/TR]
+[TR][TD]/ab ipexempt add/remove/list[/TD][TD]IP-ban exemptions[/TD][/TR]
+[TR][TD]/ab tp / tphere / tpback[/TD][TD]Cross-world teleport[/TD][/TR]
+[TR][TD]/ab preview \<screen>[/TD][TD]Test ban/mute screens without banning anyone[/TD][/TR]
+[TR][TD]/ab support[/TD][TD]Show the support Discord[/TD][/TR]
+[TR][TD]/ab reload[/TD][TD]Reload config and messages[/TD][/TR]
+[/TABLE]
+
+Durations: [I]30s[/I], [I]15m[/I], [I]2h[/I], [I]7d[/I], [I]2w[/I], [I]1mo[/I], [I]1y[/I] and combinations like [I]1d12h[/I]. 1mo is 30 days, 1y is 365 days.
+
+[SIZE=4][B]Permissions[/B][/SIZE]
+
+[TABLE]
+[TR][TD][B]Permission[/B][/TD][TD][B]Allows[/B][/TD][/TR]
+[TR][TD]advancedbans.ban[/TD][TD]tempban and permban[/TD][/TR]
+[TR][TD]advancedbans.unban / advancedbans.mute / advancedbans.unmute[/TD][TD]lift punishments[/TD][/TR]
+[TR][TD]advancedbans.kick / advancedbans.warn[/TD][TD]kick / warn[/TD][/TR]
+[TR][TD]advancedbans.check / advancedbans.history / advancedbans.alts[/TD][TD]inspect players[/TD][/TR]
+[TR][TD]advancedbans.banlist[/TD][TD]banlist + mutelist[/TD][/TR]
+[TR][TD]advancedbans.note / advancedbans.staffhistory[/TD][TD]notes + staff review[/TD][/TR]
+[TR][TD]advancedbans.freeze[/TD][TD]freeze[/TD][/TR]
+[TR][TD]advancedbans.ipexempt[/TD][TD]manage IP exemptions[/TD][/TR]
+[TR][TD]advancedbans.tp[/TD][TD]teleport commands[/TD][/TR]
+[TR][TD]advancedbans.preview[/TD][TD]preview screens[/TD][/TR]
+[TR][TD]advancedbans.notify[/TD][TD]staff alerts[/TD][/TR]
+[TR][TD]advancedbans.view.ip[/TD][TD]see full IPs[/TD][/TR]
+[TR][TD]advancedbans.exempt[/TD][TD]cannot be punished[/TD][/TR]
+[TR][TD]advancedbans.exempt.ip[/TD][TD]skipped by IP bans[/TD][/TR]
+[TR][TD]advancedbans.exempt.tp[/TD][TD]cannot be pulled with tphere[/TD][/TR]
+[/TABLE]
+
+[SIZE=4][B]Requirements[/B][/SIZE]
+
+[LIST]
+[*]Paper 26.3+
+[*]Java 25
+[*]No dependencies (SQLite bundled; MySQL optional)
+[/LIST]
+
+[SIZE=4][B]Benefits[/B][/SIZE]
+
+[LIST]
+[*]Catches alts, not just accounts — shared-IP bans hit alt networks, not innocent housemates (exemptions for shared networks).
+[*]Every punishment is quotable evidence: unique IDs, expiry, who lifted it and why.
+[*]Server lag is not the price of enforcement: login checks read an in-memory cache, never the database.
+[*]Player-facing screens are fully configurable, previewable, and injection-safe.
+[/LIST]

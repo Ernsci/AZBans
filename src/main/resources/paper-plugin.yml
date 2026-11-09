@@ -1,0 +1,74 @@
+name: AdvancedBans
+version: '${version}'
+main: me.eren.advancedbans.AdvancedBansPlugin
+api-version: '26.3'
+description: "Punishment management for Paper: temp/perm bans with IP bans, mutes, warns, notes, freeze, teleport, Discord webhook."
+author: AzStudio
+
+permissions:
+  advancedbans.ban:
+    description: Issue tempbans and permbans
+    default: op
+  advancedbans.unban:
+    description: Lift bans
+    default: op
+  advancedbans.mute:
+    description: Issue tempmutes
+    default: op
+  advancedbans.unmute:
+    description: Lift mutes
+    default: op
+  advancedbans.kick:
+    description: Kick players
+    default: op
+  advancedbans.warn:
+    description: Issue warnings
+    default: op
+  advancedbans.check:
+    description: Check a player's current status
+    default: op
+  advancedbans.history:
+    description: View a player's punishment history
+    default: op
+  advancedbans.alts:
+    description: Find other accounts on the same IP
+    default: op
+  advancedbans.banlist:
+    description: List active bans and mutes
+    default: op
+  advancedbans.note:
+    description: Add staff notes
+    default: op
+  advancedbans.staffhistory:
+    description: View what a staff member has issued
+    default: op
+  advancedbans.freeze:
+    description: Freeze and unfreeze players
+    default: op
+  advancedbans.ipexempt:
+    description: Manage IP ban exemptions
+    default: op
+  advancedbans.reload:
+    description: Reload configuration
+    default: op
+  advancedbans.tp:
+    description: Teleport staff and players
+    default: op
+  advancedbans.preview:
+    description: Preview ban and mute screens
+    default: op
+  advancedbans.view.ip:
+    description: See full IP addresses
+    default: op
+  advancedbans.notify:
+    description: Receive staff notifications for punishments
+    default: op
+  advancedbans.exempt:
+    description: Holder cannot be punished
+    default: false
+  advancedbans.exempt.ip:
+    description: Holder is skipped by IP bans
+    default: false
+  advancedbans.exempt.tp:
+    description: Holder cannot be pulled with tphere
+    default: false

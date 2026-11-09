@@ -1,0 +1,120 @@
+# AdvancedBans configuration. All durations accept: 30s, 15m, 2h, 7d, 2w, 1mo, 1y, combinations like 1d12h.
+config-version: 1
+
+#contact AzStudio on discord
+license-key: ""
+
+storage:
+  # sqlite or mysql
+  type: sqlite
+  mysql:
+    host: localhost
+    port: 3306
+    database: advancedbans
+    username: root
+    password: ""
+    pool-size: 4
+
+# Minimum and maximum allowed punishment durations.
+durations:
+  min: 10s
+  max: 365d
+
+# Punishment defaults
+limits:
+  # Maximum length of a reason, in characters.
+  reason-max-length: 200
+  # Entries per page in /ab history, /ab banlist and /ab mutelist.
+  page-size: 5
+
+# Tempbans and permbans with -ip also ban the target's IP.
+ip-bans:
+  # Refuse IP bans on loopback/private addresses unless this is true.
+  # Turn this on only if every player really has a unique public IP.
+  allow-private-ips: false
+  # IPv6 addresses are matched on this prefix length.
+  ipv6-prefix-length: 64
+
+# Tempmute blocks these commands (without the leading slash, case-insensitive).
+mute:
+  blocked-commands:
+    - msg
+    - tell
+    - w
+    - r
+    - me
+    - say
+    - mail
+    - notes
+    - reply
+    - book
+    - sign
+
+# Warn escalation: reaching N warns inside the window issues an automatic mute.
+warn-escalation:
+  enabled: true
+  threshold: 3
+  window-days: 30
+  mute-duration: 1h
+  mute-reason: "Repeated rule violations"
+
+# Announcements
+broadcast:
+  # Send the public broadcast line for non-silent punishments.
+  enabled: true
+
+# Ban-evasion alerts sent to staff when a banned player tries to join.
+alerts:
+  rejoin-attempt: true
+  # Minimum seconds between alerts per UUID and per IP.
+  rate-limit-seconds: 60
+
+# Data retention. IP history older than this many days is purged.
+retention:
+  ip-history-days: 90
+
+# Discord webhook. Disabled by default.
+discord:
+  enabled: false
+  url: ""
+  # Player-facing line sent to Discord. <player>, <staff>, <type>, <reason>, <id>, <duration>
+  message: "**<player>** was punished by **<staff>**: <type> for <reason>"
+
+# Ban and mute screens. Every string shown to a player comes from here and lang/en.yml.
+screens:
+  server-name: "Example Network"
+  appeal-link: "https://example.com/appeal"
+  # Java date format used for <issued> and <expires>.
+  date-format: "dd MMM yyyy, HH:mm"
+  timezone: "UTC"
+  # Rendered for <remaining> and <expires> on permanent punishments.
+  permanent-text: "permanent"
+  # When true, <staff> shows the issuing staff member (or Console).
+  show-staff: true
+  staff-hidden-name: "Staff Team"
+  # Remaining time rendering. Units: days, hours, minutes, seconds.
+  remaining-units:
+    - days
+    - hours
+    - minutes
+  remaining-separator: " "
+  remaining-drop-zero: true
+  # When true, under one minute only seconds are shown.
+  remaining-seconds-under-minute-only: true
+
+# Suggested reasons for tab completion.
+reason-presets:
+  - "Cheating"
+  - "Griefing"
+  - "Hacking"
+  - "Advertising"
+  - "Spam"
+  - "Inappropriate language"
+
+# Anonymous usage metrics (self-hosted via your license server). Disable to opt out.
+metrics:
+  enabled: true
+
+# Support. Paste your Discord invite; /ab support shows it in game.
+support:
+  discord-invite: ""

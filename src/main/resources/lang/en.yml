@@ -1,0 +1,137 @@
+prefix: "<dark_gray>[<red>AdvancedBans</red>]</dark_gray> "
+
+no-permission: "<red>You do not have permission to use this command.</red>"
+unknown-player: "<red>Player <player> has never joined this server.</red>"
+usage: "<gray>Usage: <usage></gray>"
+reason-too-long: "<red>Reason is too long. Maximum is <max> characters.</red>"
+reason-missing: "<red>Please provide a reason.</red>"
+invalid-duration: "<red>Invalid duration: <input>. <detail></red>"
+
+tempban-issued: "<green>Tempbanned <player> for <duration>. Reason: <reason></green>"
+tempban-issued-no-ip: "<gold>Tempbanned <player> for <duration>. No IP found on record, account banned only. Reason: <reason></gold>"
+permban-issued: "<green>Permanently banned <player>. Reason: <reason></green>"
+permban-issued-ip: "<green>Permanently banned <player> and their IP. Reason: <reason></green>"
+tempmute-issued: "<green>Tempmuted <player> for <duration>. Reason: <reason></green>"
+unbanned: "<green>Lifted the ban from <player>. Reason: <reason></green>"
+unmuted: "<green>Lifted the mute from <player>. Reason: <reason></green>"
+not-banned: "<red><player> is not banned.</red>"
+not-muted: "<red><player> is not muted.</red>"
+kicked: "<green>Kicked <player>. Reason: <reason></green>"
+kicked-target: "<red>You were kicked. Reason: <reason></red>"
+warn-issued: "<green>Warned <player>. Reason: <reason></green>"
+warn-target: "<yellow>You have been warned. Reason: <reason></yellow>"
+warn-escalation: "<gold><player> reached <count> warnings. They have been muted for <duration>.</gold>"
+note-added: "<green>Note added for <player>: <text></green>"
+freeze-on: "<green>Froze <player>.</green>"
+freeze-off: "<green>Unfroze <player>.</green>"
+frozen-target: "<red>You are frozen and cannot move or interact.</red>"
+ipexempt-added: "<green><player> is now exempt from IP bans.</green>"
+ipexempt-removed: "<green><player> is no longer exempt from IP bans.</green>"
+reloaded: "<green>AdvancedBans reloaded.</green>"
+support: "<gray>Join our Discord for support: <aqua><invite></aqua></gray>"
+support-missing: "<gray>Support invite not configured yet.</gray>"
+teleported: "<green>Teleported <staff> to <target>.</green>"
+teleported-target: "<green><staff> teleported you to them.</green>"
+tpback-done: "<green>Returned to your previous location.</green>"
+no-teleport-back: "<red>You have no previous location to return to.</red>"
+cannot-punish-self: "<red>You cannot punish yourself.</red>"
+target-exempt: "<red><player> is exempt from punishments.</red>"
+private-ip-refused: "<red>Refused: <player> connects from a private or loopback address. Enable ip-bans.allow-private-ips to override.</red>"
+
+notify:
+  tempban: "<dark_gray>[<gold>Staff</gold>]</dark_gray> <gray><staff> tempbanned <player> for <duration>: <reason></gray>"
+  permban: "<dark_gray>[<gold>Staff</gold>]</dark_gray> <gray><staff> permanently banned <player>: <reason></gray>"
+  tempmute: "<dark_gray>[<gold>Staff</gold>]</dark_gray> <gray><staff> tempmuted <player> for <duration>: <reason></gray>"
+  unban: "<dark_gray>[<gold>Staff</gold>]</dark_gray> <gray><staff> lifted the ban from <player>. Reason: <reason></gray>"
+  unmute: "<dark_gray>[<gold>Staff</gold>]</dark_gray> <gray><staff> lifted the mute from <player>. Reason: <reason></gray>"
+  kick: "<dark_gray>[<gold>Staff</gold>]</dark_gray> <gray><staff> kicked <player>: <reason></gray>"
+  warn: "<dark_gray>[<gold>Staff</gold>]</dark_gray> <gray><staff> warned <player>: <reason></gray>"
+  rejoin-attempt: "<gold><name> tried to join</gold> <gray>with <match> <id> from <ip>.</gray>"
+
+broadcast:
+  tempban: "<red><player> has been tempbanned for <reason></red>"
+  permban: "<red><player> has been banned for <reason></red>"
+  tempmute: "<gold><player> has been muted for <reason></gold>"
+
+check:
+  header: "<gold>--- <player> ---</gold>"
+  ban: "<gray>Ban (<id>): <type> by <staff> on <issued>."
+  ban-expires: "<gray>Expires: <expires> (<remaining> left)</gray>"
+  no-ban: "<gray>No active ban.</gray>"
+  mute: "<gray>Mute (<id>) by <staff> on <issued>.</gray>"
+  mute-expires: "<gray>Expires: <expires> (<remaining> left)</gray>"
+  no-mute: "<gray>No active mute.</gray>"
+  warns: "<gray>Warnings: <count></gray>"
+  join-attempts: "<gray>Blocked join attempts: <count></gray>"
+  note: "<gray>[Note] <author>: <text></gray>"
+
+history:
+  header: "<gold>--- History for <player> (page <page>/<pages>) ---</gold>"
+  entry: "<gray>[<id>] <type> by <staff> - <status> - <reason></gray>"
+  entry-dates: "<gray>Issued <issued>, expires <expires></gray>"
+  lifted-by: "<gray>Lifted by <staff>: <reason></gray>"
+  empty: "<gray>No punishments recorded.</gray>"
+
+banlist:
+  header: "<gold>--- Active bans (page <page>/<pages>) ---</gold>"
+  entry: "<gray>[<id>] <player> (<type>) - <reason> (<remaining> left)</gray>"
+  empty: "<gray>No active bans.</gray>"
+
+mutelist:
+  header: "<gold>--- Active mutes (page <page>/<pages>) ---</gold>"
+  entry: "<gray>[<id>] <player> - <reason> (<remaining> left)</gray>"
+  empty: "<gray>No active mutes.</gray>"
+
+alts:
+  header: "<gold>--- Accounts on <ip> ---</gold>"
+  entry: "<gray><player> (last seen <last-seen>)</gray>"
+  empty: "<gray>No other accounts seen on this IP.</gray>"
+
+staffhistory:
+  header: "<gold>--- Punishments issued by <staff> (page <page>/<pages>) ---</gold>"
+  entry: "<gray>[<id>] <type> -> <player> - <status> - <reason></gray>"
+  empty: "<gray>No punishments issued.</gray>"
+
+ipexempt-list:
+  header: "<gold>--- IP exempt accounts ---</gold>"
+  entry: "<gray><player></gray>"
+  empty: "<gray>No IP exempt accounts.</gray>"
+
+screens:
+  tempban:
+    - "<red><bold>You are banned from <server></bold></red>"
+    - ""
+    - "<gray>Reason: <white><reason></white></gray>"
+    - "<gray>Time left: <white><remaining></white></gray>"
+    - "<gray>Expires: <white><expires></white></gray>"
+    - "<gray>Ban ID: <white>#<id></white></gray>"
+    - ""
+    - "<gray>Appeal at <aqua><appeal></aqua></gray>"
+  permban:
+    - "<red><bold>You are banned from <server></bold></red>"
+    - ""
+    - "<gray>Reason: <white><reason></white></gray>"
+    - "<gray>Time left: <white><remaining></white></gray>"
+    - "<gray>Expires: <white><expires></white></gray>"
+    - "<gray>Ban ID: <white>#<id></white></gray>"
+    - ""
+    - "<gray>Appeal at <aqua><appeal></aqua></gray>"
+  ip-linked:
+    - "<red><bold>Connection blocked on <server></bold></red>"
+    - ""
+    - "<gray>This network is currently banned. You may be sharing a network with a banned player.</gray>"
+    - "<gray>Reason on file: <white><reason></white></gray>"
+    - "<gray>Time left: <white><remaining></white></gray>"
+    - "<gray>Expires: <white><expires></white></gray>"
+    - "<gray>Case ID: <white>#<id></white></gray>"
+    - ""
+    - "<gray>If this is a mistake, appeal at <aqua><appeal></aqua></gray>"
+  mute-chat:
+    - "<red>You are muted and cannot chat.</red>"
+    - "<gray>Reason: <white><reason></white></gray>"
+    - "<gray>Time left: <white><remaining></white></gray>"
+  mute-command:
+    - "<red>You are muted and cannot use this command.</red>"
+    - "<gray>Reason: <white><reason></white></gray>"
+    - "<gray>Time left: <white><remaining></white></gray>"
+  mute-join: []
