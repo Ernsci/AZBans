@@ -100,19 +100,10 @@ in-memory cache. Expired and lifted punishments stay in history.
 
 Join the support Discord in game with `/ab support`.
 
+Support: https://discord.gg/MwjpYSA5jg
+
 ## Metrics
 
 Self-hosted anonymous usage metrics: the plugin pings your license server
 every 6 hours, and the License Console Overview shows server counts and
 version breakdowns per plugin. `metrics.enabled: false` opts out.
-
-## Build
-
-```bash
-./gradlew build
-./gradlew build -PlicenseKey=AD-XXXX-XXXX-XXXX-XXXX
-./gradlew obfuscateJar -PlicenseKey=AD-XXXX-XXXX-XXXX-XXXX
-./gradlew runServer
-```
-
-Ship `build/libs-obf/AdvancedBans-1.0.0.jar`.
