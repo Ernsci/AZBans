@@ -158,6 +158,41 @@ public final class PunishmentService {
         });
     }
 
+    /** Applies a punishment state read from the shared database (used by the sync poller and boot load). */
+    public void applyRemote(Punishment p) {
+        if (!p.appliesTo(serverId)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (p.isActiveAt(now)) {
+            // A previously cached row may exist under this id; drop it first so the remote
+            // snapshot (with its server-stamping intact) is what the cache holds.
+            removeFromCache(p.id());
+            cachePunishment(p);
+            return;
+        }
+        removeFromCache(p.id());
+    }
+
+    /** Removes a punishment from the local cache by id (used by the sync poller for lifted/expired rows). */
+    public void removeFromCache(String id) {
+        removeById(directByPlayer.values(), id);
+        removeById(mutesByPlayer.values(), id);
+        removeById(ipBansByIp.values(), id);
+    }
+
+    private void removeById(Iterable<Punishment> values, String id) {
+        List<Punishment> matches = new ArrayList<>();
+        for (Punishment p : values) {
+            if (p.id().equals(id)) {
+                matches.add(p);
+            }
+        }
+        for (Punishment p : matches) {
+            uncachePunishment(p);
+        }
+    }
+
     public boolean liftDirectBan(UUID target, String liftedBy, String reason) {
         Punishment p = activeDirectBan(target);
         if (p == null) {

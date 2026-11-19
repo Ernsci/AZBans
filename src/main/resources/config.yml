@@ -33,6 +33,11 @@ network:
   # punishment, warn, note and join attempt so staff can see where actions happened.
   # Leave empty to auto-generate a stable id from this machine + port.
   server-name: ""
+  sync:
+    # auto: enabled when storage.type is mysql, disabled for sqlite. on/off forces the behavior.
+    enabled: auto
+    # How often (seconds) this server polls the shared database for changes from other servers.
+    interval-seconds: 5
 
 # Minimum and maximum allowed punishment durations.
 durations:

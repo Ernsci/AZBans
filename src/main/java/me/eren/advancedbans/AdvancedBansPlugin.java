@@ -13,6 +13,7 @@ import me.eren.advancedbans.service.FreezeManager;
 import me.eren.advancedbans.service.MetricsReporter;
 import me.eren.advancedbans.service.PlayerKnowledgeService;
 import me.eren.advancedbans.service.PunishmentService;
+import me.eren.advancedbans.service.SyncService;
 import me.eren.advancedbans.service.TeleportManager;
 import me.eren.advancedbans.service.WebhookService;
 import me.eren.advancedbans.license.LicenseClient;
@@ -34,6 +35,7 @@ public final class AdvancedBansPlugin extends JavaPlugin {
     private final Set<UUID> ipExempt = ConcurrentHashMap.newKeySet();
     private FreezeManager freeze;
     private TeleportManager teleports;
+    private SyncService sync;
 
     @Override
     public void onEnable() {
@@ -88,7 +90,24 @@ public final class AdvancedBansPlugin extends JavaPlugin {
         WebhookService webhook = new WebhookService(getLogger(), config.discordEnabled, config.discordUrl, config.discordMessage);
         ScreenRenderer screens = new ScreenRenderer(lang, config, getLogger());
 
-
+        String syncMode = cfg.getString("network.sync.enabled", "auto");
+        syncMode = syncMode == null ? "auto" : syncMode.trim().toLowerCase(java.util.Locale.ROOT);
+        boolean sqliteStorage = !"mysql".equalsIgnoreCase(storageType);
+        boolean syncEnabled = switch (syncMode) {
+            case "on" -> true;
+            case "off" -> false;
+            default -> !sqliteStorage;
+        };
+        long syncInterval = Math.max(1, cfg.getLong("network.sync.interval-seconds", 5));
+        if (syncEnabled) {
+            if (sqliteStorage) {
+                getLogger().warning("network.sync.enabled is 'on' but storage is sqlite: syncing with your own local file only. Use mysql for a real network.");
+            }
+            this.sync = new SyncService(this, getLogger(), db, punishments, screens, config.ipv6PrefixLength);
+            this.sync.start(syncInterval);
+        } else {
+            getLogger().info("Network sync disabled (storage is sqlite or network.sync.enabled=off). Single-server mode.");
+        }
         AbCommand command = new AbCommand(this, config, lang, screens, punishments, knowledge, db,
                 freeze, teleports, webhook, ipExempt);
 
@@ -117,6 +136,9 @@ public final class AdvancedBansPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (sync != null) {
+            sync.stop();
+        }
         MetricsReporter.shutdown();
         if (punishments != null) {
             try {
