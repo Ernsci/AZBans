@@ -26,6 +26,8 @@
 -keep interface me.eren.advancedbans.api.** { *; }
 -keep class me.eren.advancedbans.api.** { *; }
 -keep class me.eren.advancedbans.event.** { *; }
+# API signatures expose these types; other plugins call their accessors by name.
+-keep class me.eren.advancedbans.model.** { *; }
 
 # DB rows are mapped via Enum.valueOf(String) — enum constant names must survive.
 -keep enum me.eren.advancedbans.** { *; }

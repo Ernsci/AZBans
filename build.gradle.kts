@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "me.eren"
-version = "1.0.0"
+version = "1.1.0"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
@@ -87,7 +87,7 @@ val obfuscateJar by tasks.registering(JavaExec::class) {
     group = "build"
     classpath = proguardTools
     val outDir = layout.buildDirectory.dir("libs-obf").get().asFile.absolutePath
-    args("-injars build/libs/AdvancedBans-1.0.0.jar -outjars $outDir/AdvancedBans-1.0.0.jar -libraryjars")
+    args("-injars build/libs/AdvancedBans-${project.version}.jar -outjars $outDir/AdvancedBans-${project.version}.jar -libraryjars")
     args(configurations.getByName("compileClasspath").files.map { it.absolutePath }.joinToString(":"))
     args("-libraryjars")
     args(File(System.getProperty("java.home"), "jmods").listFiles { f -> f.name.endsWith(".jmod") }!!.map { it.absolutePath }.joinToString(":"))
