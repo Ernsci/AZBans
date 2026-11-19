@@ -50,7 +50,10 @@ public final class LicenseClient {
         this.fingerprint = computeFingerprint();
     }
 
-    public record ValidationResult(boolean valid, boolean confirmed, String error, JsonObject payload, String signature) {
+    public record ValidationResult(boolean valid, boolean confirmed, String error, JsonObject payload, String signature, String payloadJson) {
+        ValidationResult(boolean valid, boolean confirmed, String error, JsonObject payload, String signature) {
+            this(valid, confirmed, error, payload, signature, null);
+        }
     }
 
     private static String computeFingerprint() {
@@ -78,7 +81,7 @@ public final class LicenseClient {
             return false;
         }
         ValidationResult result = fetchValidation(key);
-        if (result.valid() && verify(result.payload(), result.signature())) {
+        if (result.valid() && verify(result.payloadJson(), result.payload(), result.signature())) {
             log.info("License validated (plan: "
                     + result.payload().get("plan").getAsString() + ")");
             return true;
@@ -116,18 +119,37 @@ public final class LicenseClient {
                 .build();
         try {
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-            JsonObject json = JsonParser.parseString(response.body()).getAsJsonObject();
+            String body = response.body();
+            if (body == null || body.isBlank()) {
+                log.warning("License server returned an empty response (HTTP " + response.statusCode() + ")");
+            }
+            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
             if (!json.has("valid")) {
+                log.warning("License server response body: " + truncate(body, 400));
                 return new ValidationResult(false, true, "malformed response (HTTP " + response.statusCode() + ")", null, null);
             }
             if (!json.get("valid").getAsBoolean()) {
-                String error = json.has("error") ? json.get("error").getAsString() : "rejected";
+                String error = json.has("error") && !json.get("error").isJsonNull() ? json.get("error").getAsString() : "unknown";
+                if (error.isBlank()) {
+                    // Never let the real reason vanish: dump the raw body for debugging.
+                    log.warning("License rejected with an empty error field. Raw response (HTTP " + response.statusCode() + "): " + truncate(body, 400));
+                    error = "rejected (see raw response in the log above)";
+                }
                 return new ValidationResult(false, true, error, null, null);
             }
-            return new ValidationResult(true, true, "", json.getAsJsonObject("payload"), json.get("signature").getAsString());
+            // Verify against the payload's exact bytes as received, not a re-serialization.
+            // Gson preserves field order, so the nested payload re-serializes identically.
+            String payloadJson = json.getAsJsonObject("payload").toString();
+            return new ValidationResult(true, true, "", json.getAsJsonObject("payload"), json.get("signature").getAsString(), payloadJson);
         } catch (Exception e) {
+            log.warning("License request failed: " + e.getMessage());
             return new ValidationResult(false, false, e.getMessage(), null, null);
         }
+    }
+
+    private static String truncate(String body, int limit) {
+        String oneLine = body.replaceAll("\\s+", " ").trim();
+        return oneLine.length() <= limit ? oneLine : oneLine.substring(0, limit) + "…";
     }
 
     private String validateBody(String key) {
@@ -146,34 +168,32 @@ public final class LicenseClient {
         return body.toString();
     }
 
-    /** Rebuilds the exact JSON the server signed (same key order as the server's object literal). */
-    private static String canonicalPayload(JsonObject payload) {
-        String expires = payload.has("expiresAt") && !payload.get("expiresAt").isJsonNull()
-                ? "\"" + payload.get("expiresAt").getAsString() + "\"" : "null";
-        return "{\"licenseId\":\"" + payload.get("licenseId").getAsString()
-                + "\",\"plugin\":\"" + payload.get("plugin").getAsString()
-                + "\",\"plan\":\"" + payload.get("plan").getAsString()
-                + "\",\"maxServers\":" + payload.get("maxServers").getAsInt()
-                + ",\"fingerprint\":\"" + payload.get("fingerprint").getAsString()
-                + "\",\"issuedAt\":\"" + payload.get("issuedAt").getAsString()
-                + "\",\"expiresAt\":" + expires
-                + ",\"offlineUntil\":\"" + payload.get("offlineUntil").getAsString() + "\"}";
-    }
 
-    private boolean verify(JsonObject payload, String signature) {
+
+    private boolean verify(String payloadJson, JsonObject payload, String signature) {
         try {
-            if (payload == null || signature == null) {
+            if (payload == null || payloadJson == null || signature == null) {
+                log.warning("License payload or signature is missing.");
                 return false;
             }
-            if (!fingerprint.equals(payload.get("fingerprint").getAsString())) {
+            String payloadFingerprint = payload.get("fingerprint").getAsString();
+            if (!fingerprint.equals(payloadFingerprint)) {
+                log.warning("License fingerprint mismatch: this server computes '" + fingerprint
+                        + "' but the license is bound to '" + payloadFingerprint
+                        + "'. Reset the seat binding on the license admin dashboard (or mint a fresh key for this server) and try again.");
                 return false;
             }
+
             PublicKey key = KeyFactory.getInstance("Ed25519")
                     .generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(EMBEDDED_PUBLIC_KEY)));
             Signature verifier = Signature.getInstance("Ed25519");
             verifier.initVerify(key);
-            verifier.update(canonicalPayload(payload).getBytes(StandardCharsets.UTF_8));
-            return verifier.verify(Base64.getDecoder().decode(signature));
+            verifier.update(payloadJson.getBytes(StandardCharsets.UTF_8));
+            boolean ok = verifier.verify(Base64.getDecoder().decode(signature));
+            if (!ok) {
+                log.warning("License signature verification failed (signature does not match the payload).");
+            }
+            return ok;
         } catch (Exception e) {
             log.warning("License signature verification failed: " + e.getMessage());
             return false;
