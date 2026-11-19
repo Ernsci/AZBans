@@ -15,6 +15,8 @@ Requires Paper 26.3 and Java 25.
 
 All under `/ab`. Use `-s` before the reason for a silent punishment (no public
 broadcast, staff still notified). Use `-ip` on a permban to also ban the IP.
+Add `-server` to scope a punishment to this server only; by default punishments
+are network-wide when servers share one database.
 
 | Command | Description |
 |---|---|

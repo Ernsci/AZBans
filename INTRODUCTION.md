@@ -53,6 +53,7 @@ your license key into `config.yml`, and you're done.
 | `/ab reload` | Reload config and messages |
 
 Durations: `30s`, `15m`, `2h`, `7d`, `2w`, `1mo`, `1y` and combinations like `1d12h`.
+`1mo` is 30 days, `1y` is 365 days. Use `-s` for a silent (staff-only) punishment, `-ip` on a permban to also ban the IP, and `-server` to scope a punishment to this server only (punishments are network-wide by default when servers share one database).
 
 ## Permissions
 

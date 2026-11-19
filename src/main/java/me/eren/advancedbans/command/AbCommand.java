@@ -24,6 +24,7 @@ import me.eren.advancedbans.service.Templates;
 import me.eren.advancedbans.service.TeleportManager;
 import me.eren.advancedbans.service.WebhookService;
 import me.eren.advancedbans.storage.Database;
+import me.eren.advancedbans.util.CommandFlags;
 import me.eren.advancedbans.util.DurationParser;
 import me.eren.advancedbans.util.IdGenerator;
 import me.eren.advancedbans.util.IpUtil;
@@ -76,29 +77,6 @@ public final class AbCommand {
         this.webhook = webhook;
         this.ipExempt = ipExempt;
         initSuggestions();
-    }
-
-    private record Flags(boolean ip, boolean silent, String reason) {
-    }
-
-    private static Flags parseLeadingFlags(String raw) {
-        String trimmed = raw == null ? "" : raw.trim();
-        boolean ip = false;
-        boolean silent = false;
-        boolean changed = true;
-        while (changed) {
-            changed = false;
-            if (trimmed.startsWith("-ip ") || trimmed.equals("-ip")) {
-                ip = true;
-                trimmed = trimmed.length() > 3 ? trimmed.substring(4).trim() : "";
-                changed = true;
-            } else if (trimmed.startsWith("-s ") || trimmed.equals("-s")) {
-                silent = true;
-                trimmed = trimmed.length() > 2 ? trimmed.substring(3).trim() : "";
-                changed = true;
-            }
-        }
-        return new Flags(ip, silent, trimmed);
     }
 
     private SuggestionProvider<CommandSourceStack> userSuggestions;
@@ -269,7 +247,7 @@ public final class AbCommand {
         String durationRaw = StringArgumentType.getString(ctx, "duration");
         String rawReason = StringArgumentType.getString(ctx, "reason");
         CommandSender sender = ctx.getSource().getSender();
-        Flags flags = parseLeadingFlags(rawReason);
+        CommandFlags.Flags flags = CommandFlags.parseLeadingFlags(rawReason);
         String reason = validateReason(sender, flags.reason());
         if (reason == null) {
             return Command.SINGLE_SUCCESS;
@@ -297,7 +275,7 @@ public final class AbCommand {
                     Placeholder.unparsed("detail", rangeError)));
             return Command.SINGLE_SUCCESS;
         }
-        issueBan(sender, target.get(), PunishmentType.TEMPBAN, true, duration, durationRaw, reason, flags.silent());
+        issueBan(sender, target.get(), PunishmentType.TEMPBAN, true, duration, durationRaw, reason, flags.silent(), flags.server());
         return Command.SINGLE_SUCCESS;
     }
 
@@ -308,6 +286,12 @@ public final class AbCommand {
      */
     private void issueBan(CommandSender sender, KnownPlayer kp, PunishmentType type, boolean withIp,
                           Long durationMillis, String durationRaw, String reason, boolean silent) {
+        issueBan(sender, kp, type, withIp, durationMillis, durationRaw, reason, silent, false);
+    }
+
+    private void issueBan(CommandSender sender, KnownPlayer kp, PunishmentType type, boolean withIp,
+                          Long durationMillis, String durationRaw, String reason, boolean silent,
+                          boolean serverScope) {
         db.supply(() -> {
             String lastIp = withIp ? db.lastIpFor(kp.uuid()).orElse(null) : null;
             long now = System.currentTimeMillis();
@@ -328,7 +312,8 @@ public final class AbCommand {
                 ipSkippedNoIp = true;
             }
             Punishment p = new Punishment(IdGenerator.nextId(), type, kp.uuid(), kp.name(),
-                    ipBanKey, reason, staffUuid, staff, now, expires, PunishmentStatus.ACTIVE, null, null);
+                    ipBanKey, reason, staffUuid, staff, now, expires, PunishmentStatus.ACTIVE, null, null,
+                    null, serverScope ? "server" : "network");
             PunishIssueEvent event = new PunishIssueEvent(p);
             PunishmentService.fire(event);
             if (event.isCancelled()) {
@@ -358,7 +343,7 @@ public final class AbCommand {
         String user = StringArgumentType.getString(ctx, "user");
         String rawReason = StringArgumentType.getString(ctx, "reason");
         CommandSender sender = ctx.getSource().getSender();
-        Flags flags = parseLeadingFlags(rawReason);
+        CommandFlags.Flags flags = CommandFlags.parseLeadingFlags(rawReason);
         String reason = validateReason(sender, flags.reason());
         if (reason == null) {
             return Command.SINGLE_SUCCESS;
@@ -370,7 +355,7 @@ public final class AbCommand {
         if (!canPunish(sender, target.get())) {
             return Command.SINGLE_SUCCESS;
         }
-        issueBan(sender, target.get(), PunishmentType.PERMBAN, flags.ip(), null, null, reason, flags.silent());
+        issueBan(sender, target.get(), PunishmentType.PERMBAN, flags.ip(), null, null, reason, flags.silent(), flags.server());
         return Command.SINGLE_SUCCESS;
     }
 
@@ -379,7 +364,7 @@ public final class AbCommand {
         String durationRaw = StringArgumentType.getString(ctx, "duration");
         String rawReason = StringArgumentType.getString(ctx, "reason");
         CommandSender sender = ctx.getSource().getSender();
-        Flags flags = parseLeadingFlags(rawReason);
+        CommandFlags.Flags flags = CommandFlags.parseLeadingFlags(rawReason);
         String reason = validateReason(sender, flags.reason());
         if (reason == null) {
             return Command.SINGLE_SUCCESS;
@@ -410,7 +395,8 @@ public final class AbCommand {
         KnownPlayer kp = target.get();
         long now = System.currentTimeMillis();
         Punishment p = new Punishment(IdGenerator.nextId(), PunishmentType.TEMPMUTE, kp.uuid(), kp.name(),
-                null, reason, staffUuid(sender), staffName(sender), now, now + duration, PunishmentStatus.ACTIVE, null, null);
+                null, reason, staffUuid(sender), staffName(sender), now, now + duration, PunishmentStatus.ACTIVE, null, null,
+                null, flags.server() ? "server" : "network");
         PunishIssueEvent event = new PunishIssueEvent(p);
         PunishmentService.fire(event);
         if (event.isCancelled()) {
@@ -701,6 +687,7 @@ public final class AbCommand {
                             Placeholder.unparsed("type", p.type().name().toLowerCase(Locale.ROOT)),
                             Placeholder.unparsed("staff", staffDisplay(p)),
                             Placeholder.unparsed("status", p.status().name().toLowerCase(Locale.ROOT)),
+                            Placeholder.unparsed("scope", p.scope() == null ? "network" : p.scope()),
                             Placeholder.unparsed("reason", p.reason())));
                     sender.sendMessage(lang.get("history.entry-dates",
                             Placeholder.unparsed("issued", formatDate(p.created())),
@@ -835,7 +822,7 @@ public final class AbCommand {
             sender.sendMessage(lang.get("templates.not-found", Placeholder.unparsed("name", templateName)));
             return Command.SINGLE_SUCCESS;
         }
-        Flags flags = parseLeadingFlags(rawOptions);
+        CommandFlags.Flags flags = CommandFlags.parseLeadingFlags(rawOptions);
         Optional<KnownPlayer> target = resolveOrReply(sender, user);
         if (target.isEmpty()) {
             return Command.SINGLE_SUCCESS;
@@ -852,7 +839,8 @@ public final class AbCommand {
                 Punishment mute = new Punishment(IdGenerator.nextId(), PunishmentType.TEMPMUTE,
                         kp.uuid(), kp.name(), null, template.reason(),
                         staffUuid(sender), staffName(sender), now,
-                        now + template.durationMillis(), PunishmentStatus.ACTIVE, null, null);
+                        now + template.durationMillis(), PunishmentStatus.ACTIVE, null, null,
+                        null, flags.server() ? "server" : "network");
                 PunishIssueEvent event = new PunishIssueEvent(mute);
                 PunishmentService.fire(event);
                 if (event.isCancelled()) {
@@ -864,9 +852,9 @@ public final class AbCommand {
                 webhook.send(kp.name(), staffName(sender), "tempmute", template.reason(), mute.id(), durationRaw);
             }
             case TEMPBAN -> issueBan(sender, kp, PunishmentType.TEMPBAN, true, template.durationMillis(),
-                    formatMillis(template.durationMillis()), template.reason(), flags.silent());
+                    formatMillis(template.durationMillis()), template.reason(), flags.silent(), flags.server());
             case PERMBAN -> issueBan(sender, kp, PunishmentType.PERMBAN, template.withIp(), null, null,
-                    template.reason(), flags.silent());
+                    template.reason(), flags.silent(), flags.server());
         }
         return Command.SINGLE_SUCCESS;
     }

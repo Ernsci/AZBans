@@ -69,7 +69,7 @@ check:
 
 history:
   header: "<gold>--- History for <player> (page <page>/<pages>) ---</gold>"
-  entry: "<gray>[<id>] <type> by <staff> - <status> - <reason></gray>"
+  entry: "<gray>[<id>] <type> by <staff> - <status> - <scope> - <reason></gray>"
   entry-dates: "<gray>Issued <issued>, expires <expires></gray>"
   lifted-by: "<gray>Lifted by <staff>: <reason></gray>"
   empty: "<gray>No punishments recorded.</gray>"
