@@ -33,6 +33,8 @@ broadcast, staff still notified). Use `-ip` on a permban to also ban the IP.
 | `/ab note <user> <text...>` | Private staff note |
 | `/ab staffhistory <staff> [page]` | Punishments a staff member issued |
 | `/ab staffstats <staff> [days]` | Staff activity totals (default 30d) |
+| `/ab use <template> <user> [-s]` | Apply a punishment template |
+| `/ab templates` | List configured templates |
 | `/ab freeze <player>` | Toggle freeze: no move, build, interact, or commands; chat goes to staff only |
 | `/ab ipexempt add <user>` | Exempt an account from IP bans |
 | `/ab ipexempt remove <user>` | Remove the exemption |
@@ -64,6 +66,8 @@ Durations: `30s`, `15m`, `2h`, `7d`, `2w`, `1mo`, `1y`, or combinations like `1d
 | `advancedbans.note` | `/ab note` |
 | `advancedbans.staffhistory` | `/ab staffhistory` |
 | `advancedbans.staffstats` | `/ab staffstats` |
+| `advancedbans.use` | `/ab use` |
+| `advancedbans.templates` | `/ab templates` |
 | `advancedbans.freeze` | `/ab freeze` |
 | `advancedbans.ipexempt` | `/ab ipexempt` |
 | `advancedbans.reload` | `/ab reload` |
@@ -80,6 +84,7 @@ Console can run everything and cannot be punished.
 ## Config options
 
 `config.yml` holds `license-key`, storage (`sqlite` or `mysql` with HikariCP),
+`templates.yml` (named punishment templates with optional warn-escalation ladders),
 `durations.min` / `durations.max`, `limits.reason-max-length`,
 `ip-bans.allow-private-ips` (default `false`), `ip-bans.ipv6-prefix-length`
 (default `64`), `mute.blocked-commands`, `warn-escalation` (threshold, window

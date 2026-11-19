@@ -45,6 +45,12 @@ permissions:
   advancedbans.staffstats:
     description: View staff activity statistics
     default: op
+  advancedbans.use:
+    description: Apply punishment templates
+    default: op
+  advancedbans.templates:
+    description: List punishment templates
+    default: op
   advancedbans.freeze:
     description: Freeze and unfreeze players
     default: op

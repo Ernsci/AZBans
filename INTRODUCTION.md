@@ -21,6 +21,7 @@ your license key into `config.yml`, and you're done.
 - Ban-evasion alerts: alts sharing a banned IP are blocked and reported to staff
 - Paged history, alt detection, staff history, private notes
 - Network-ready: shared MySQL/MariaDB, automatic in-place schema migrations, per-server audit stamping, graceful degraded mode on database outages
+- Punishment templates: YAML-defined presets (fixed reason + duration) with configurable warn-escalation ladders, applied with `/ab use <template> <user>`
 - Discord webhook for punishments
 - Public API + cancellable events for other plugins
 
@@ -42,6 +43,8 @@ your license key into `config.yml`, and you're done.
 | `/ab note <user> <text>` | Private staff note |
 | `/ab staffhistory <staff> [page]` | What a staff member issued |
 | `/ab staffstats <staff> [days]` | Staff activity totals (default 30d) |
+| `/ab use <template> <user> [-s]` | Apply a punishment template |
+| `/ab templates` | List configured templates |
 | `/ab freeze <player>` | Screenshare-style freeze |
 | `/ab ipexempt add/remove/list` | IP-ban exemptions |
 | `/ab tp / tphere / tpback` | Cross-world teleport |
@@ -61,6 +64,7 @@ Durations: `30s`, `15m`, `2h`, `7d`, `2w`, `1mo`, `1y` and combinations like `1d
 | `advancedbans.check` / `advancedbans.history` / `advancedbans.alts` | inspect players |
 | `advancedbans.banlist` | banlist + mutelist |
 | `advancedbans.note` / `advancedbans.staffhistory` / `advancedbans.staffstats` | notes + staff review |
+| `advancedbans.use` / `advancedbans.templates` | punishment templates |
 | `advancedbans.freeze` | freeze |
 | `advancedbans.ipexempt` | manage IP exemptions |
 | `advancedbans.tp` | teleport commands |

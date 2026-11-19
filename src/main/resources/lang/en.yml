@@ -52,6 +52,8 @@ broadcast:
   tempban: "<red><player> has been tempbanned for <reason></red>"
   permban: "<red><player> has been banned for <reason></red>"
   tempmute: "<gold><player> has been muted for <reason></gold>"
+  unban: "<green><player>'s ban has been lifted</green>"
+  unmute: "<gold><player>'s mute has been lifted</gold>"
 
 check:
   header: "<gold>--- <player> ---</gold>"
@@ -91,6 +93,16 @@ staffhistory:
   header: "<gold>--- Punishments issued by <staff> (page <page>/<pages>) ---</gold>"
   entry: "<gray>[<id>] <type> -> <player> - <status> - <reason></gray>"
   empty: "<gray>No punishments issued.</gray>"
+
+templates:
+  header: "<gold>--- Punishment templates ---</gold>"
+  entry: "<gray><name> - <type> - <reason></gray>"
+  empty: "<gray>No templates configured. Edit templates.yml.</gray>"
+  reloaded: "<green>Templates reloaded: <count> loaded, <errors> error(s).</green>"
+  not-found: "<red>Unknown template <name>.</red>"
+
+template-error: "<red>templates.yml: <detail></red>"
+reload-note: "<gray>config.yml changes still require a server restart.</gray>"
 
 staffstats:
   header: "<gold>--- Staff activity: <staff> (last <days> days) ---</gold>"

@@ -89,6 +89,8 @@ public final class AdvancedBansPlugin extends JavaPlugin {
 
         WebhookService webhook = new WebhookService(getLogger(), config.discordEnabled, config.discordUrl, config.discordMessage);
         ScreenRenderer screens = new ScreenRenderer(lang, config, getLogger());
+        me.eren.advancedbans.service.Templates templates = new me.eren.advancedbans.service.Templates(getDataFolder(), getLogger(),
+                config.minDurationMillis, config.maxDurationMillis, config.reasonMaxLength, 30);
 
         String syncMode = cfg.getString("network.sync.enabled", "auto");
         syncMode = syncMode == null ? "auto" : syncMode.trim().toLowerCase(java.util.Locale.ROOT);
@@ -109,7 +111,7 @@ public final class AdvancedBansPlugin extends JavaPlugin {
             getLogger().info("Network sync disabled (storage is sqlite or network.sync.enabled=off). Single-server mode.");
         }
         AbCommand command = new AbCommand(this, config, lang, screens, punishments, knowledge, db,
-                freeze, teleports, webhook, ipExempt);
+                freeze, teleports, templates, webhook, ipExempt);
 
         getLifecycleManager().registerEventHandler(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, event ->
                 event.registrar().register(command.build(), "AdvancedBans commands", java.util.List.of()));

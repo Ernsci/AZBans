@@ -1,0 +1,51 @@
+# Punishment templates. Apply one with: /ab use <template> <user> [-s]
+# List them with: /ab templates
+#
+# A template pins a reason (and a duration where the action needs one).
+# type: warn issues a warning and never bans by itself.
+# Escalation: warn a player N times within window-days and the ladder step at
+# `when:` applies instead of (well, in addition to) the warn.
+# Only warn templates may carry an escalation ladder, and steps must be
+# ordered by ascending `when`. tempban/tempmute/permban templates ignore it.
+templates:
+  cheating:
+    type: tempban
+    duration: 7d
+    reason: "Using cheats or hacks"
+
+  griefing:
+    type: warn
+    reason: "Griefing or destroying property"
+    window-days: 30
+    escalation:
+      - when: 2
+        action: tempmute
+        duration: 1h
+        reason: "Repeated griefing (2nd offense)"
+      - when: 3
+        action: tempban
+        duration: 1d
+        reason: "Repeated griefing (3rd offense)"
+      - when: 5
+        action: tempban
+        duration: 7d
+        reason: "Repeated griefing (5th offense)"
+
+  spam:
+    type: warn
+    reason: "Spam or advertising in chat"
+    window-days: 7
+    escalation:
+      - when: 3
+        action: tempmute
+        duration: 30m
+        reason: "Spamming (3rd offense)"
+
+  advertising:
+    type: tempban
+    duration: 1d
+    reason: "Advertising other servers or services"
+
+  warn-once:
+    type: warn
+    reason: "First minor infraction"

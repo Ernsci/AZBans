@@ -19,6 +19,8 @@ import me.eren.advancedbans.screens.ScreenRenderer;
 import me.eren.advancedbans.service.FreezeManager;
 import me.eren.advancedbans.service.PlayerKnowledgeService;
 import me.eren.advancedbans.service.PunishmentService;
+import me.eren.advancedbans.service.TemplateManager;
+import me.eren.advancedbans.service.Templates;
 import me.eren.advancedbans.service.TeleportManager;
 import me.eren.advancedbans.service.WebhookService;
 import me.eren.advancedbans.storage.Database;
@@ -36,6 +38,7 @@ import org.bukkit.plugin.Plugin;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -52,12 +55,13 @@ public final class AbCommand {
     private final Database db;
     private final FreezeManager freeze;
     private final TeleportManager teleports;
+    private final Templates templates;
     private final WebhookService webhook;
     private final Set<java.util.UUID> ipExempt;
 
     public AbCommand(Plugin plugin, PluginConfig config, LangManager lang, ScreenRenderer screens,
                      PunishmentService punishments, PlayerKnowledgeService knowledge, Database db,
-                     FreezeManager freeze, TeleportManager teleports, WebhookService webhook,
+                     FreezeManager freeze, TeleportManager teleports, Templates templates, WebhookService webhook,
                      Set<java.util.UUID> ipExempt) {
         this.plugin = plugin;
         this.config = config;
@@ -68,6 +72,7 @@ public final class AbCommand {
         this.db = db;
         this.freeze = freeze;
         this.teleports = teleports;
+        this.templates = templates;
         this.webhook = webhook;
         this.ipExempt = ipExempt;
         initSuggestions();
@@ -99,6 +104,7 @@ public final class AbCommand {
     private SuggestionProvider<CommandSourceStack> userSuggestions;
     private SuggestionProvider<CommandSourceStack> durationSuggestions;
     private SuggestionProvider<CommandSourceStack> reasonSuggestions;
+    private SuggestionProvider<CommandSourceStack> templateSuggestions;
 
     private void initSuggestions() {
         userSuggestions = (ctx, builder) -> {
@@ -119,6 +125,13 @@ public final class AbCommand {
             String input = builder.getRemainingLowerCase();
             config.reasonPresets.stream()
                     .filter(r -> r.toLowerCase(Locale.ROOT).startsWith(input))
+                    .forEach(builder::suggest);
+            return builder.buildFuture();
+        };
+        templateSuggestions = (ctx, builder) -> {
+            String input = builder.getRemainingLowerCase();
+            templates.current().templates().keySet().stream()
+                    .filter(n -> n.startsWith(input))
                     .forEach(builder::suggest);
             return builder.buildFuture();
         };
@@ -193,6 +206,14 @@ public final class AbCommand {
                                 .then(Commands.argument("days", IntegerArgumentType.integer(1, 365))
                                         .executes(ctx -> staffStats(ctx, IntegerArgumentType.getInteger(ctx, "days"))))
                                 .executes(ctx -> staffStats(ctx, 30))))
+                .then(Commands.literal("use").requires(src -> src.getSender().hasPermission("advancedbans.use"))
+                        .then(Commands.argument("template", StringArgumentType.word()).suggests(templateSuggestions)
+                                .then(Commands.argument("user", StringArgumentType.word()).suggests(userSuggestions)
+                                        .executes(ctx -> useTemplate(ctx, ""))
+                                        .then(Commands.argument("options", StringArgumentType.greedyString())
+                                                .executes(ctx -> useTemplate(ctx, StringArgumentType.getString(ctx, "options")))))))
+                .then(Commands.literal("templates").requires(src -> src.getSender().hasPermission("advancedbans.templates"))
+                        .executes(ctx -> listTemplates(ctx)))
                 .then(Commands.literal("freeze").requires(src -> src.getSender().hasPermission("advancedbans.freeze"))
                         .then(Commands.argument("user", StringArgumentType.word()).suggests(userSuggestions)
                                 .executes(ctx -> freeze(ctx))))
@@ -235,7 +256,9 @@ public final class AbCommand {
         sender.sendMessage(lang.get("usage", Placeholder.unparsed("usage",
                 "/ab check|history|alts|note <user>  |  /ab banlist|mutelist [page]")));
         sender.sendMessage(lang.get("usage", Placeholder.unparsed("usage",
-                "/ab staffhistory <staff> [page]  |  /ab staffstats <staff> [days]  |  /ab freeze <user>  |  /ab ipexempt <add|remove|list>")));
+                "/ab staffhistory <staff> [page]  |  /ab staffstats <staff> [days]  |  /ab freeze <user>")));
+        sender.sendMessage(lang.get("usage", Placeholder.unparsed("usage",
+                "/ab use <template> <user> [-s]  |  /ab templates  |  /ab ipexempt <add|remove|list>")));
         sender.sendMessage(lang.get("usage", Placeholder.unparsed("usage",
                 "/ab tp|tphere <user>  |  /ab tpback  |  /ab preview <screen>  |  /ab support  |  /ab reload")));
         return Command.SINGLE_SUCCESS;
@@ -274,16 +297,26 @@ public final class AbCommand {
                     Placeholder.unparsed("detail", rangeError)));
             return Command.SINGLE_SUCCESS;
         }
-        KnownPlayer kp = target.get();
+        issueBan(sender, target.get(), PunishmentType.TEMPBAN, true, duration, durationRaw, reason, flags.silent());
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * Shared ban flow for /ab tempban, /ab permban and /ab use (tempban/permban templates).
+     * Handles last-IP lookup, the private-IP guard, the PunishIssueEvent veto, cache update,
+     * kicking online matches and all notifications.
+     */
+    private void issueBan(CommandSender sender, KnownPlayer kp, PunishmentType type, boolean withIp,
+                          Long durationMillis, String durationRaw, String reason, boolean silent) {
         db.supply(() -> {
-            String lastIp = db.lastIpFor(kp.uuid()).orElse(null);
+            String lastIp = withIp ? db.lastIpFor(kp.uuid()).orElse(null) : null;
             long now = System.currentTimeMillis();
             String staff = staffName(sender);
             String staffUuid = staffUuid(sender);
-            Punishment p;
+            Long expires = type == PunishmentType.PERMBAN ? null : now + durationMillis;
             String ipBanKey = null;
             boolean ipSkippedNoIp = false;
-            if (lastIp != null && !lastIp.isBlank() && !isExemptIp(kp)) {
+            if (withIp && lastIp != null && !lastIp.isBlank() && !isExemptIp(kp)) {
                 if (!config.allowPrivateIps && IpUtil.isPrivateOrLoopback(lastIp)) {
                     Bukkit.getScheduler().runTask(plugin, () ->
                             sender.sendMessage(lang.get("private-ip-refused",
@@ -291,33 +324,34 @@ public final class AbCommand {
                     return null;
                 }
                 ipBanKey = IpUtil.normalizeKey(lastIp, config.ipv6PrefixLength);
-                p = new Punishment(IdGenerator.nextId(), PunishmentType.TEMPBAN, kp.uuid(), kp.name(),
-                        ipBanKey, reason, staffUuid, staff, now, now + duration, PunishmentStatus.ACTIVE, null, null);
-            } else {
-                if (lastIp == null || lastIp.isBlank()) {
-                    ipSkippedNoIp = true;
-                }
-                p = new Punishment(IdGenerator.nextId(), PunishmentType.TEMPBAN, kp.uuid(), kp.name(),
-                        null, reason, staffUuid, staff, now, now + duration, PunishmentStatus.ACTIVE, null, null);
+            } else if (withIp && (lastIp == null || lastIp.isBlank())) {
+                ipSkippedNoIp = true;
             }
+            Punishment p = new Punishment(IdGenerator.nextId(), type, kp.uuid(), kp.name(),
+                    ipBanKey, reason, staffUuid, staff, now, expires, PunishmentStatus.ACTIVE, null, null);
             PunishIssueEvent event = new PunishIssueEvent(p);
             PunishmentService.fire(event);
             if (event.isCancelled()) {
                 return null;
             }
-            punishments.issue(p, flags.silent());
+            punishments.issue(p, silent);
             boolean skippedNoIp = ipSkippedNoIp;
             String finalKey = ipBanKey;
+            boolean hasIp = finalKey != null;
+            String webhookType = type == PunishmentType.TEMPBAN ? "tempban" : "permban";
+            String durationText = durationRaw == null ? "permanent" : durationRaw;
+            String confirmationKey = type == PunishmentType.TEMPBAN
+                    ? (skippedNoIp ? "tempban-issued-no-ip" : "tempban-issued")
+                    : (hasIp ? "permban-issued-ip" : "permban-issued");
             Bukkit.getScheduler().runTask(plugin, () -> {
                 kickBannedPlayers(p, finalKey);
-                sendConfirmation(sender, skippedNoIp ? "tempban-issued-no-ip" : "tempban-issued",
-                        kp.name(), durationRaw, reason, p.id(), "tempban", flags.silent());
-                broadcastAndNotify(sender, p, flags.silent(), durationRaw);
-                webhook.send(kp.name(), staff, "tempban", reason, p.id(), durationRaw);
+                sendConfirmation(sender, confirmationKey, kp.name(), durationRaw == null ? "" : durationRaw, reason,
+                        p.id(), webhookType, silent);
+                broadcastAndNotify(sender, p, silent, durationText);
+                webhook.send(kp.name(), staff, webhookType, reason, p.id(), durationText);
             });
             return null;
         });
-        return Command.SINGLE_SUCCESS;
     }
 
     private int permban(CommandContext<CommandSourceStack> ctx) {
@@ -336,45 +370,7 @@ public final class AbCommand {
         if (!canPunish(sender, target.get())) {
             return Command.SINGLE_SUCCESS;
         }
-        KnownPlayer kp = target.get();
-        db.supply(() -> {
-            String lastIp = db.lastIpFor(kp.uuid()).orElse(null);
-            long now = System.currentTimeMillis();
-            String staff = staffName(sender);
-            String staffUuid = staffUuid(sender);
-            Punishment p;
-            String ipBanKey = null;
-            if (flags.ip() && lastIp != null && !lastIp.isBlank() && !isExemptIp(kp)) {
-                if (!config.allowPrivateIps && IpUtil.isPrivateOrLoopback(lastIp)) {
-                    Bukkit.getScheduler().runTask(plugin, () ->
-                            sender.sendMessage(lang.get("private-ip-refused",
-                                    Placeholder.unparsed("player", kp.name()))));
-                    return null;
-                }
-                ipBanKey = IpUtil.normalizeKey(lastIp, config.ipv6PrefixLength);
-                p = new Punishment(IdGenerator.nextId(), PunishmentType.PERMBAN, kp.uuid(), kp.name(),
-                        ipBanKey, reason, staffUuid, staff, now, null, PunishmentStatus.ACTIVE, null, null);
-            } else {
-                p = new Punishment(IdGenerator.nextId(), PunishmentType.PERMBAN, kp.uuid(), kp.name(),
-                        null, reason, staffUuid, staff, now, null, PunishmentStatus.ACTIVE, null, null);
-            }
-            PunishIssueEvent event = new PunishIssueEvent(p);
-            PunishmentService.fire(event);
-            if (event.isCancelled()) {
-                return null;
-            }
-            punishments.issue(p, flags.silent());
-            String finalKey = ipBanKey;
-            boolean withIp = finalKey != null;
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                kickBannedPlayers(p, finalKey);
-                sendConfirmation(sender, withIp ? "permban-issued-ip" : "permban-issued",
-                        kp.name(), "", reason, p.id(), "permban", flags.silent());
-                broadcastAndNotify(sender, p, flags.silent(), "permanent");
-                webhook.send(kp.name(), staff, "permban", reason, p.id(), "permanent");
-            });
-            return null;
-        });
+        issueBan(sender, target.get(), PunishmentType.PERMBAN, flags.ip(), null, null, reason, flags.silent());
         return Command.SINGLE_SUCCESS;
     }
 
@@ -536,15 +532,18 @@ public final class AbCommand {
         if (!canPunish(sender, kp)) {
             return Command.SINGLE_SUCCESS;
         }
+        issueWarn(sender, kp, reason, null, false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private void issueWarn(CommandSender sender, KnownPlayer kp, String reason,
+                           TemplateManager.Template template, boolean silent) {
+        boolean templateLadder = template != null && !template.escalation().isEmpty();
+        long windowMillis = templateLadder ? template.windowMillis() : config.warnWindowDays * 86_400_000L;
         long now = System.currentTimeMillis();
         db.supply(() -> {
             db.insertWarn(kp.uuid(), kp.name(), reason, staffUuid(sender), staffName(sender), now);
-            long count = 0;
-            if (config.warnEscalationEnabled) {
-                long since = now - config.warnWindowDays * 86_400_000L;
-                count = db.countWarnsWithin(kp.uuid(), since);
-            }
-            long finalCount = count;
+            long count = db.countWarnsWithin(kp.uuid(), now - windowMillis);
             Bukkit.getScheduler().runTask(plugin, () -> {
                 sender.sendMessage(lang.get("warn-issued",
                         Placeholder.unparsed("player", kp.name()),
@@ -555,23 +554,69 @@ public final class AbCommand {
                 }
                 notifyStaff("notify.warn", kp.name(), staffName(sender), "", reason, "", "");
                 webhook.send(kp.name(), staffName(sender), "warn", reason, "", "");
-                if (config.warnEscalationEnabled && finalCount >= config.warnThreshold
+                if (templateLadder) {
+                    TemplateManager.matchEscalation(template, count)
+                            .ifPresent(step -> applyTemplateEscalation(sender, kp, step, count));
+                    return;
+                }
+                if (config.warnEscalationEnabled && count >= config.warnThreshold
                         && punishments.activeMute(kp.uuid()) == null) {
+                    long now2 = System.currentTimeMillis();
                     Punishment mute = new Punishment(IdGenerator.nextId(), PunishmentType.TEMPMUTE,
                             kp.uuid(), kp.name(), null, config.warnMuteReason,
-                            staffUuid(sender), staffName(sender) + " (auto)", now,
-                            now + config.warnMuteDurationMillis, PunishmentStatus.ACTIVE, null, null);
+                            staffUuid(sender), staffName(sender) + " (auto)", now2,
+                            now2 + config.warnMuteDurationMillis, PunishmentStatus.ACTIVE, null, null);
                     punishments.issue(mute, false);
                     broadcastAndNotify(sender, mute, false, formatMillis(config.warnMuteDurationMillis));
-                    Bukkit.getOnlinePlayers().forEach(p -> p.sendMessage(lang.get("warn-escalation",
-                            Placeholder.unparsed("player", kp.name()),
-                            Placeholder.unparsed("count", String.valueOf(finalCount)),
-                            Placeholder.unparsed("duration", formatMillis(config.warnMuteDurationMillis)))));
+                    announceEscalation(kp, count, formatMillis(config.warnMuteDurationMillis));
                 }
             });
             return null;
         });
-        return Command.SINGLE_SUCCESS;
+    }
+
+    private void announceEscalation(KnownPlayer kp, long count, String durationText) {
+        Bukkit.getOnlinePlayers().forEach(p -> p.sendMessage(lang.get("warn-escalation",
+                Placeholder.unparsed("player", kp.name()),
+                Placeholder.unparsed("count", String.valueOf(count)),
+                Placeholder.unparsed("duration", durationText))));
+    }
+
+    private void applyTemplateEscalation(CommandSender sender, KnownPlayer kp, TemplateManager.EscalationStep step,
+                                         long count) {
+        long now = System.currentTimeMillis();
+        switch (step.action()) {
+            case TEMPMUTE -> {
+                if (punishments.activeMute(kp.uuid()) != null) {
+                    return;
+                }
+                Punishment mute = new Punishment(IdGenerator.nextId(), PunishmentType.TEMPMUTE,
+                        kp.uuid(), kp.name(), null, step.reason(),
+                        staffUuid(sender), staffName(sender) + " (auto)", now,
+                        now + step.durationMillis(), PunishmentStatus.ACTIVE, null, null);
+                punishments.issue(mute, false);
+                broadcastAndNotify(sender, mute, false, formatMillis(step.durationMillis()));
+                announceEscalation(kp, count, formatMillis(step.durationMillis()));
+            }
+            case TEMPBAN -> {
+                if (punishments.activeDirectBan(kp.uuid()) != null) {
+                    return;
+                }
+                issueBan(sender, kp, PunishmentType.TEMPBAN, true, step.durationMillis(),
+                        formatMillis(step.durationMillis()), step.reason(), false);
+                announceEscalation(kp, count, formatMillis(step.durationMillis()));
+            }
+            case PERMBAN -> {
+                if (punishments.activeDirectBan(kp.uuid()) != null) {
+                    return;
+                }
+                issueBan(sender, kp, PunishmentType.PERMBAN, false, null, null, step.reason(), false);
+                announceEscalation(kp, count, "permanent");
+            }
+            default -> {
+                // WARN action is not valid inside an escalation ladder; the parser guarantees this.
+            }
+        }
     }
 
     private int check(CommandContext<CommandSourceStack> ctx) {
@@ -778,6 +823,74 @@ public final class AbCommand {
         sender.sendMessage(lang.get("note-added",
                 Placeholder.unparsed("player", kp.name()),
                 Placeholder.unparsed("text", text)));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int useTemplate(CommandContext<CommandSourceStack> ctx, String rawOptions) {
+        String templateName = StringArgumentType.getString(ctx, "template");
+        String user = StringArgumentType.getString(ctx, "user");
+        CommandSender sender = ctx.getSource().getSender();
+        TemplateManager.Template template = templates.current().find(templateName).orElse(null);
+        if (template == null) {
+            sender.sendMessage(lang.get("templates.not-found", Placeholder.unparsed("name", templateName)));
+            return Command.SINGLE_SUCCESS;
+        }
+        Flags flags = parseLeadingFlags(rawOptions);
+        Optional<KnownPlayer> target = resolveOrReply(sender, user);
+        if (target.isEmpty()) {
+            return Command.SINGLE_SUCCESS;
+        }
+        KnownPlayer kp = target.get();
+        if (!canPunish(sender, kp)) {
+            return Command.SINGLE_SUCCESS;
+        }
+        switch (template.action()) {
+            case WARN -> issueWarn(sender, kp, template.reason(), template, flags.silent());
+            case TEMPMUTE -> {
+                long now = System.currentTimeMillis();
+                String durationRaw = formatMillis(template.durationMillis());
+                Punishment mute = new Punishment(IdGenerator.nextId(), PunishmentType.TEMPMUTE,
+                        kp.uuid(), kp.name(), null, template.reason(),
+                        staffUuid(sender), staffName(sender), now,
+                        now + template.durationMillis(), PunishmentStatus.ACTIVE, null, null);
+                PunishIssueEvent event = new PunishIssueEvent(mute);
+                PunishmentService.fire(event);
+                if (event.isCancelled()) {
+                    return Command.SINGLE_SUCCESS;
+                }
+                punishments.issue(mute, flags.silent());
+                sendConfirmation(sender, "tempmute-issued", kp.name(), durationRaw, template.reason(), mute.id(), "tempmute", flags.silent());
+                broadcastAndNotify(sender, mute, flags.silent(), durationRaw);
+                webhook.send(kp.name(), staffName(sender), "tempmute", template.reason(), mute.id(), durationRaw);
+            }
+            case TEMPBAN -> issueBan(sender, kp, PunishmentType.TEMPBAN, true, template.durationMillis(),
+                    formatMillis(template.durationMillis()), template.reason(), flags.silent());
+            case PERMBAN -> issueBan(sender, kp, PunishmentType.PERMBAN, template.withIp(), null, null,
+                    template.reason(), flags.silent());
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int listTemplates(CommandContext<CommandSourceStack> ctx) {
+        CommandSender sender = ctx.getSource().getSender();
+        sender.sendMessage(lang.get("templates.header"));
+        Map<String, TemplateManager.Template> all = templates.current().templates();
+        if (all.isEmpty()) {
+            sender.sendMessage(lang.get("templates.empty"));
+            return Command.SINGLE_SUCCESS;
+        }
+        for (TemplateManager.Template t : all.values()) {
+            String type = switch (t.action()) {
+                case WARN -> t.escalation().isEmpty() ? "warn" : "warn (" + t.escalation().size() + "-step ladder)";
+                case TEMPMUTE -> "tempmute " + formatMillis(t.durationMillis());
+                case TEMPBAN -> "tempban " + formatMillis(t.durationMillis());
+                case PERMBAN -> t.withIp() ? "permban + ip" : "permban";
+            };
+            sender.sendMessage(lang.get("templates.entry",
+                    Placeholder.unparsed("name", t.name()),
+                    Placeholder.unparsed("type", type),
+                    Placeholder.unparsed("reason", t.reason())));
+        }
         return Command.SINGLE_SUCCESS;
     }
 
@@ -1020,7 +1133,15 @@ public final class AbCommand {
 
     private int reload(CommandContext<CommandSourceStack> ctx) {
         CommandSender sender = ctx.getSource().getSender();
-        sender.sendMessage(lang.get("reloaded"));
+        List<String> templateErrors = templates.reload();
+        lang.load();
+        sender.sendMessage(lang.get("templates.reloaded",
+                Placeholder.unparsed("count", String.valueOf(templates.current().templates().size())),
+                Placeholder.unparsed("errors", String.valueOf(templateErrors.size()))));
+        for (String error : templateErrors) {
+            sender.sendMessage(lang.get("template-error", Placeholder.unparsed("detail", error)));
+        }
+        sender.sendMessage(lang.get("reload-note"));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -1131,13 +1252,16 @@ public final class AbCommand {
 
     private void broadcastAndNotify(CommandSender sender, Punishment p, boolean silent, String duration) {
         String staff = staffName(sender);
-        String type = p.type().name().toLowerCase(Locale.ROOT);
-        notifyStaff(notifyKeyFor(p.type()), p.targetName(), staff, p.id(), p.reason(), duration, "");
+        boolean lifted = p.status() == PunishmentStatus.LIFTED;
+        boolean muteLike = p.type() == PunishmentType.TEMPMUTE;
+        String notifyKey = lifted ? (muteLike ? "notify.unmute" : "notify.unban") : notifyKeyFor(p.type());
+        notifyStaff(notifyKey, p.targetName(), staff, p.id(), p.reason(), duration, "");
         if (silent || !config.broadcastEnabled) {
             return;
         }
-        String broadcastKey = p.type() == PunishmentType.TEMPMUTE ? "broadcast.tempmute"
-                : p.type() == PunishmentType.TEMPBAN ? "broadcast.tempban" : "broadcast.permban";
+        String broadcastKey = muteLike
+                ? (lifted ? "broadcast.unmute" : "broadcast.tempmute")
+                : (lifted ? "broadcast.unban" : (p.type() == PunishmentType.TEMPBAN ? "broadcast.tempban" : "broadcast.permban"));
         for (Player online : Bukkit.getOnlinePlayers()) {
             online.sendMessage(lang.get(broadcastKey,
                     Placeholder.unparsed("player", p.targetName()),
