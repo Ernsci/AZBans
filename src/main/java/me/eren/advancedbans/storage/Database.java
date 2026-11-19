@@ -38,6 +38,14 @@ public final class Database {
     public record SyncChange(long seq, String action, String punishmentId) {
     }
 
+    public record StaffStats(long tempbans, long permbans, long mutes, long kicks,
+                             long lifts, long warns, long notes, long servers, Long lastAction) {
+        public boolean isEmpty() {
+            return tempbans == 0 && permbans == 0 && mutes == 0 && kicks == 0
+                    && warns == 0 && notes == 0 && lifts == 0 && lastAction == null;
+        }
+    }
+
     /** Consecutive connection failures before the database is considered down. */
     private static final int DEGRADED_THRESHOLD = 3;
 
@@ -588,6 +596,60 @@ public final class Database {
             log.warning("countStaffHistory failed: " + e.getMessage());
         }
         return 0;
+    }
+
+    public StaffStats staffStats(String staffName, long since) {
+        long tempbans = 0, permbans = 0, mutes = 0, kicks = 0, lifts = 0, warns = 0, notes = 0, servers = 0;
+        Long lastAction = null;
+        try (Connection c = connection()) {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "SELECT type, COUNT(*) FROM punishments WHERE staff_name = ? AND created >= ? GROUP BY type")) {
+                ps.setString(1, staffName);
+                ps.setLong(2, since);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        String type = rs.getString(1);
+                        long n = rs.getLong(2);
+                        switch (type) {
+                            case "TEMPBAN" -> tempbans = n;
+                            case "PERMBAN" -> permbans = n;
+                            case "TEMPMUTE" -> mutes = n;
+                            case "KICK" -> kicks = n;
+                            default -> {
+                            }
+                        }
+                    }
+                }
+            }
+            lifts = queryLong(c, "SELECT COUNT(*) FROM punishments WHERE lifted_by = ? AND created >= ?", staffName, since);
+            warns = queryLong(c, "SELECT COUNT(*) FROM warns WHERE staff_name = ? AND created >= ?", staffName, since);
+            notes = queryLong(c, "SELECT COUNT(*) FROM notes WHERE author = ? AND created >= ?", staffName, since);
+            servers = queryLong(c, "SELECT COUNT(DISTINCT server_id) FROM punishments WHERE staff_name = ? AND created >= ?", staffName, since);
+            try (PreparedStatement ps = c.prepareStatement("SELECT MAX(created) FROM punishments WHERE staff_name = ?")) {
+                ps.setString(1, staffName);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        long v = rs.getLong(1);
+                        if (!rs.wasNull()) {
+                            lastAction = v;
+                        }
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            log.warning("staffStats failed: " + e.getMessage());
+        }
+        return new StaffStats(tempbans, permbans, mutes, kicks, lifts, warns, notes, servers, lastAction);
+    }
+
+    private long queryLong(Connection c, String sql, String arg, long since) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, arg);
+            ps.setLong(2, since);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0;
+            }
+        }
     }
 
     // ---- warns / notes / tp / attempts / exempt ----

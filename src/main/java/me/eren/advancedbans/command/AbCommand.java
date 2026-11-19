@@ -41,7 +41,7 @@ import java.util.Set;
 
 public final class AbCommand {
 
-    private static final String DISCORD_INVITE = "https://discord.gg/JRmucaSqYd";
+    private static final String DISCORD_INVITE = "https://discord.gg/MwjpYSA5jg";
 
     private final Plugin plugin;
     private final PluginConfig config;
@@ -188,6 +188,11 @@ public final class AbCommand {
                                 .then(Commands.argument("page", IntegerArgumentType.integer(1))
                                         .executes(ctx -> staffHistory(ctx, IntegerArgumentType.getInteger(ctx, "page"))))
                                 .executes(ctx -> staffHistory(ctx, 1))))
+                .then(Commands.literal("staffstats").requires(src -> src.getSender().hasPermission("advancedbans.staffstats"))
+                        .then(Commands.argument("staff", StringArgumentType.word()).suggests(userSuggestions)
+                                .then(Commands.argument("days", IntegerArgumentType.integer(1, 365))
+                                        .executes(ctx -> staffStats(ctx, IntegerArgumentType.getInteger(ctx, "days"))))
+                                .executes(ctx -> staffStats(ctx, 30))))
                 .then(Commands.literal("freeze").requires(src -> src.getSender().hasPermission("advancedbans.freeze"))
                         .then(Commands.argument("user", StringArgumentType.word()).suggests(userSuggestions)
                                 .executes(ctx -> freeze(ctx))))
@@ -230,7 +235,7 @@ public final class AbCommand {
         sender.sendMessage(lang.get("usage", Placeholder.unparsed("usage",
                 "/ab check|history|alts|note <user>  |  /ab banlist|mutelist [page]")));
         sender.sendMessage(lang.get("usage", Placeholder.unparsed("usage",
-                "/ab staffhistory <staff> [page]  |  /ab freeze <user>  |  /ab ipexempt <add|remove|list>")));
+                "/ab staffhistory <staff> [page]  |  /ab staffstats <staff> [days]  |  /ab freeze <user>  |  /ab ipexempt <add|remove|list>")));
         sender.sendMessage(lang.get("usage", Placeholder.unparsed("usage",
                 "/ab tp|tphere <user>  |  /ab tpback  |  /ab preview <screen>  |  /ab support  |  /ab reload")));
         return Command.SINGLE_SUCCESS;
@@ -504,6 +509,14 @@ public final class AbCommand {
                 Placeholder.unparsed("player", target.getName()),
                 Placeholder.unparsed("reason", reason)));
         notifyStaff("notify.kick", target.getName(), staffName(sender), "", reason, "", "");
+        long kickNow = System.currentTimeMillis();
+        Punishment kickRecord = new Punishment(IdGenerator.nextId(), PunishmentType.KICK, target.getUniqueId(),
+                target.getName(), null, reason, staffUuid(sender), staffName(sender), kickNow, kickNow,
+                PunishmentStatus.EXPIRED, null, null);
+        db.supply(() -> {
+            db.issuePunishment(kickRecord);
+            return null;
+        });
         webhook.send(target.getName(), staffName(sender), "kick", reason, "", "");
         return Command.SINGLE_SUCCESS;
     }
@@ -765,6 +778,42 @@ public final class AbCommand {
         sender.sendMessage(lang.get("note-added",
                 Placeholder.unparsed("player", kp.name()),
                 Placeholder.unparsed("text", text)));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int staffStats(CommandContext<CommandSourceStack> ctx, int days) {
+        String staff = StringArgumentType.getString(ctx, "staff");
+        CommandSender sender = ctx.getSource().getSender();
+        long since = System.currentTimeMillis() - days * 86_400_000L;
+        db.supply(() -> {
+            Database.StaffStats stats = db.staffStats(staff, since);
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                sender.sendMessage(lang.get("staffstats.header",
+                        Placeholder.unparsed("staff", staff),
+                        Placeholder.unparsed("days", String.valueOf(days))));
+                if (stats.isEmpty()) {
+                    sender.sendMessage(lang.get("staffstats.empty"));
+                    return;
+                }
+                sender.sendMessage(lang.get("staffstats.row", Placeholder.unparsed("label", "Bans"),
+                        Placeholder.unparsed("value", stats.tempbans() + " temp, " + stats.permbans() + " perm")));
+                sender.sendMessage(lang.get("staffstats.row", Placeholder.unparsed("label", "Mutes"),
+                        Placeholder.unparsed("value", String.valueOf(stats.mutes()))));
+                sender.sendMessage(lang.get("staffstats.row", Placeholder.unparsed("label", "Kicks"),
+                        Placeholder.unparsed("value", String.valueOf(stats.kicks()))));
+                sender.sendMessage(lang.get("staffstats.row", Placeholder.unparsed("label", "Warns"),
+                        Placeholder.unparsed("value", String.valueOf(stats.warns()))));
+                sender.sendMessage(lang.get("staffstats.row", Placeholder.unparsed("label", "Notes"),
+                        Placeholder.unparsed("value", String.valueOf(stats.notes()))));
+                sender.sendMessage(lang.get("staffstats.row", Placeholder.unparsed("label", "Lifts"),
+                        Placeholder.unparsed("value", String.valueOf(stats.lifts()))));
+                sender.sendMessage(lang.get("staffstats.row", Placeholder.unparsed("label", "Servers seen"),
+                        Placeholder.unparsed("value", String.valueOf(stats.servers()))));
+                sender.sendMessage(lang.get("staffstats.row", Placeholder.unparsed("label", "Last action"),
+                        Placeholder.unparsed("value", stats.lastAction() == null ? "never" : formatDate(stats.lastAction()))));
+            });
+            return null;
+        });
         return Command.SINGLE_SUCCESS;
     }
 
@@ -1104,6 +1153,7 @@ public final class AbCommand {
             case TEMPBAN -> "notify.tempban";
             case PERMBAN -> "notify.permban";
             case TEMPMUTE -> "notify.tempmute";
+            case KICK -> "notify.kick";
         };
     }
 

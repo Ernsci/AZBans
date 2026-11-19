@@ -33,7 +33,7 @@ your license key into `config.yml`, and you're done.
 | `/ab permban <user> [reason]` | Permanent ban (add `-ip` for an IP ban) |
 | `/ab unban <user> [reason]` | Lift a ban (and its IP ban) |
 | `/ab unmute <user> [reason]` | Lift a mute |
-| `/ab kick <user> <reason>` | Kick a player |
+| `/ab kick <user> <reason>` | Kick a player (recorded in history) |
 | `/ab warn <user> <reason>` | Warn, with auto-mute escalation |
 | `/ab check <user>` | Current ban/mute, time left, ID, warn count |
 | `/ab history <user> [page]` | Full evidence record |
@@ -41,6 +41,7 @@ your license key into `config.yml`, and you're done.
 | `/ab banlist [page]` / `/ab mutelist [page]` | Active punishments |
 | `/ab note <user> <text>` | Private staff note |
 | `/ab staffhistory <staff> [page]` | What a staff member issued |
+| `/ab staffstats <staff> [days]` | Staff activity totals (default 30d) |
 | `/ab freeze <player>` | Screenshare-style freeze |
 | `/ab ipexempt add/remove/list` | IP-ban exemptions |
 | `/ab tp / tphere / tpback` | Cross-world teleport |
@@ -59,7 +60,7 @@ Durations: `30s`, `15m`, `2h`, `7d`, `2w`, `1mo`, `1y` and combinations like `1d
 | `advancedbans.kick` / `advancedbans.warn` | kick / warn |
 | `advancedbans.check` / `advancedbans.history` / `advancedbans.alts` | inspect players |
 | `advancedbans.banlist` | banlist + mutelist |
-| `advancedbans.note` / `advancedbans.staffhistory` | notes + staff review |
+| `advancedbans.note` / `advancedbans.staffhistory` / `advancedbans.staffstats` | notes + staff review |
 | `advancedbans.freeze` | freeze |
 | `advancedbans.ipexempt` | manage IP exemptions |
 | `advancedbans.tp` | teleport commands |
@@ -69,6 +70,10 @@ Durations: `30s`, `15m`, `2h`, `7d`, `2w`, `1mo`, `1y` and combinations like `1d
 | `advancedbans.exempt` | cannot be punished |
 | `advancedbans.exempt.ip` | skipped by IP bans |
 | `advancedbans.exempt.tp` | cannot be pulled with `tphere` |
+
+## Support
+
+Discord support for this plugin: https://discord.gg/MwjpYSA5jg
 
 ## Requirements
 

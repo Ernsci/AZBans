@@ -23,7 +23,7 @@ broadcast, staff still notified). Use `-ip` on a permban to also ban the IP.
 | `/ab permban <user> <reason...>` | Permanently ban the account (`-ip` also bans the IP) |
 | `/ab unban <user> [reason]` | Lift a ban and its IP ban |
 | `/ab unmute <user> [reason]` | Lift a mute |
-| `/ab kick <user> <reason...>` | Kick a player |
+| `/ab kick <user> <reason...>` | Kick a player (recorded in history) |
 | `/ab warn <user> <reason...>` | Warn a player (auto-mutes if escalation triggers) |
 | `/ab check <user>` | Current ban/mute, remaining time, IDs, warn count |
 | `/ab history <user> [page]` | Full record, newest first |
@@ -32,6 +32,7 @@ broadcast, staff still notified). Use `-ip` on a permban to also ban the IP.
 | `/ab mutelist [page]` | Active mutes |
 | `/ab note <user> <text...>` | Private staff note |
 | `/ab staffhistory <staff> [page]` | Punishments a staff member issued |
+| `/ab staffstats <staff> [days]` | Staff activity totals (default 30d) |
 | `/ab freeze <player>` | Toggle freeze: no move, build, interact, or commands; chat goes to staff only |
 | `/ab ipexempt add <user>` | Exempt an account from IP bans |
 | `/ab ipexempt remove <user>` | Remove the exemption |
@@ -62,6 +63,7 @@ Durations: `30s`, `15m`, `2h`, `7d`, `2w`, `1mo`, `1y`, or combinations like `1d
 | `advancedbans.banlist` | `/ab banlist` and `/ab mutelist` |
 | `advancedbans.note` | `/ab note` |
 | `advancedbans.staffhistory` | `/ab staffhistory` |
+| `advancedbans.staffstats` | `/ab staffstats` |
 | `advancedbans.freeze` | `/ab freeze` |
 | `advancedbans.ipexempt` | `/ab ipexempt` |
 | `advancedbans.reload` | `/ab reload` |

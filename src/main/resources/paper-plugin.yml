@@ -42,6 +42,9 @@ permissions:
   advancedbans.staffhistory:
     description: View what a staff member has issued
     default: op
+  advancedbans.staffstats:
+    description: View staff activity statistics
+    default: op
   advancedbans.freeze:
     description: Freeze and unfreeze players
     default: op

@@ -92,6 +92,11 @@ staffhistory:
   entry: "<gray>[<id>] <type> -> <player> - <status> - <reason></gray>"
   empty: "<gray>No punishments issued.</gray>"
 
+staffstats:
+  header: "<gold>--- Staff activity: <staff> (last <days> days) ---</gold>"
+  row: "<gray><label>: <white><value></white></gray>"
+  empty: "<gray>No staff activity recorded.</gray>"
+
 ipexempt-list:
   header: "<gold>--- IP exempt accounts ---</gold>"
   entry: "<gray><player></gray>"
