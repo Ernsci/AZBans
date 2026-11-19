@@ -92,8 +92,14 @@ public final class AdvancedBansPlugin extends JavaPlugin {
         me.eren.advancedbans.service.Templates templates = new me.eren.advancedbans.service.Templates(getDataFolder(), getLogger(),
                 config.minDurationMillis, config.maxDurationMillis, config.reasonMaxLength, 30);
 
-        String syncMode = cfg.getString("network.sync.enabled", "auto");
-        syncMode = syncMode == null ? "auto" : syncMode.trim().toLowerCase(java.util.Locale.ROOT);
+        Object rawSync = cfg.get("network.sync.enabled");
+        String syncMode = rawSync == null ? "auto" : String.valueOf(rawSync).trim().toLowerCase(java.util.Locale.ROOT);
+        // YAML parses bare on/off as booleans — accept "on", "off", "true", "false" interchangeably.
+        if (syncMode.equals("true")) {
+            syncMode = "on";
+        } else if (syncMode.equals("false")) {
+            syncMode = "off";
+        }
         boolean sqliteStorage = !"mysql".equalsIgnoreCase(storageType);
         boolean syncEnabled = switch (syncMode) {
             case "on" -> true;

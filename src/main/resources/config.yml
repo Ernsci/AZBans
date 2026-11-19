@@ -35,6 +35,7 @@ network:
   server-name: ""
   sync:
     # auto: enabled when storage.type is mysql, disabled for sqlite. on/off forces the behavior.
+    # Values are quoted on purpose: YAML treats bare on/off as booleans.
     enabled: auto
     # How often (seconds) this server polls the shared database for changes from other servers.
     interval-seconds: 5
