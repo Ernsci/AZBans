@@ -91,6 +91,27 @@ days, mute duration), `broadcast.enabled`, `alerts.rejoin-attempt` with
 `lang/en.yml` holds every player-facing string, including the `screens` lists
 in MiniMessage.
 
+## Storage and migrations
+
+SQLite is the zero-config default (`storage.type: sqlite`); nothing else is
+required. For a network, point every server at the **same MySQL/MariaDB**
+database (`storage.type: mysql`, see the annotated `storage` block in
+`config.yml`) and give each server its own name under `network.server-name`
+(leave empty to auto-generate a stable per-machine id).
+
+Every punishment, warn, note, teleport and join attempt is stamped with the
+issuing server, and punishments carry a scope (`network` by default). The
+schema is versioned (`schema_version` table) and migrated automatically and
+idempotently on boot — existing databases are upgraded in place, with
+`updated_at` backfilled from `created` and all existing punishment data
+preserved. New installs start at the latest schema.
+
+Database outages degrade gracefully: punishments stay enforced from the
+in-memory cache, new writes are logged and dropped instead of blocking the
+main thread, and normal operation resumes automatically once the database is
+reachable again. Nothing in the plugin ever blocks the server thread on the
+database.
+
 Tempbans ban the account and the last known IP together. IPv6 is matched on the
 configured `/64`-style prefix. Offline names resolve from the plugin's own
 player table, never from a blocking lookup. Login bans are checked from an

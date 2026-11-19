@@ -12,7 +12,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +21,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
 public final class Database {
@@ -34,6 +35,12 @@ public final class Database {
     public record NoteRow(String author, String text, long created) {
     }
 
+    public record SyncChange(long seq, String action, String punishmentId) {
+    }
+
+    /** Consecutive connection failures before the database is considered down. */
+    private static final int DEGRADED_THRESHOLD = 3;
+
     private final Logger log;
     private final File dataFolder;
     private final String type;
@@ -43,13 +50,17 @@ public final class Database {
     private final String user;
     private final String pass;
     private final int poolSize;
+    private final String serverId;
 
     private HikariDataSource dataSource;
     private ExecutorService executor;
     private boolean sqlite;
 
+    private final AtomicInteger consecutiveFailures = new AtomicInteger();
+    private volatile boolean degraded;
+
     public Database(Logger log, File dataFolder, String type, String host, int port,
-                    String dbName, String user, String pass, int poolSize) {
+                    String dbName, String user, String pass, int poolSize, String serverId) {
         this.log = log;
         this.dataFolder = dataFolder;
         this.type = type;
@@ -59,6 +70,11 @@ public final class Database {
         this.user = user;
         this.pass = pass;
         this.poolSize = poolSize;
+        this.serverId = serverId == null || serverId.isBlank() ? "network" : serverId;
+    }
+
+    public String serverId() {
+        return serverId;
     }
 
     public void init() {
@@ -80,12 +96,23 @@ public final class Database {
             hc.setJdbcUrl("jdbc:sqlite:" + dbFile.getAbsolutePath());
         } else {
             hc.setJdbcUrl("jdbc:mysql://" + host + ":" + port + "/" + dbName
-                    + "?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8");
+                    + "?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8&useUnicode=true"
+                    + "&connectTimeout=5000&socketTimeout=10000");
             hc.setUsername(user);
             hc.setPassword(pass);
         }
         dataSource = new HikariDataSource(hc);
-        migrate();
+        try (Connection c = connection()) {
+            SchemaMigrator.migrate(c, sqlite, log);
+        } catch (SQLException e) {
+            log.severe("Database migration failed: " + e.getMessage());
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** True once the pool has failed {@value #DEGRADED_THRESHOLD} consecutive times; clears on recovery. */
+    public boolean isDegraded() {
+        return degraded;
     }
 
     public ExecutorService executor() {
@@ -101,34 +128,68 @@ public final class Database {
     }
 
     private Connection connection() throws SQLException {
-        return dataSource.getConnection();
-    }
-
-    private void migrate() {
-        try (Connection c = connection(); Statement st = c.createStatement()) {
-            long autoInc = sqlite ? 0 : 0;
-            executeDdl(c, "CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)");
-            executeDdl(c, "CREATE TABLE IF NOT EXISTS players (uuid VARCHAR(36) NOT NULL PRIMARY KEY, name VARCHAR(32) NOT NULL, first_seen BIGINT NOT NULL, last_seen BIGINT NOT NULL)");
-            executeDdl(c, "CREATE TABLE IF NOT EXISTS player_ips (uuid VARCHAR(36) NOT NULL, ip VARCHAR(64) NOT NULL, first_seen BIGINT NOT NULL, last_seen BIGINT NOT NULL, PRIMARY KEY (uuid, ip))");
-            executeDdl(c, "CREATE TABLE IF NOT EXISTS punishments (id VARCHAR(6) NOT NULL PRIMARY KEY, type VARCHAR(16) NOT NULL, target_uuid VARCHAR(36) NOT NULL, target_name VARCHAR(32) NOT NULL, target_ip VARCHAR(64), reason VARCHAR(200) NOT NULL, staff_uuid VARCHAR(36), staff_name VARCHAR(32) NOT NULL, created BIGINT NOT NULL, expires BIGINT, status VARCHAR(16) NOT NULL, lifted_by VARCHAR(64), lifted_reason VARCHAR(200))");
-            executeDdl(c, "CREATE TABLE IF NOT EXISTS warns (id INTEGER PRIMARY KEY" + (sqlite ? "" : " AUTO_INCREMENT") + ", target_uuid VARCHAR(36) NOT NULL, target_name VARCHAR(32) NOT NULL, reason VARCHAR(200) NOT NULL, staff_uuid VARCHAR(36), staff_name VARCHAR(32) NOT NULL, created BIGINT NOT NULL)");
-            executeDdl(c, "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY" + (sqlite ? "" : " AUTO_INCREMENT") + ", target_uuid VARCHAR(36) NOT NULL, target_name VARCHAR(32) NOT NULL, author VARCHAR(32) NOT NULL, text VARCHAR(200) NOT NULL, created BIGINT NOT NULL)");
-            executeDdl(c, "CREATE TABLE IF NOT EXISTS tp_log (id INTEGER PRIMARY KEY" + (sqlite ? "" : " AUTO_INCREMENT") + ", staff_uuid VARCHAR(36) NOT NULL, staff_name VARCHAR(32) NOT NULL, target_uuid VARCHAR(36) NOT NULL, target_name VARCHAR(32) NOT NULL, from_loc VARCHAR(128) NOT NULL, to_loc VARCHAR(128) NOT NULL, created BIGINT NOT NULL)");
-            executeDdl(c, "CREATE TABLE IF NOT EXISTS join_attempts (id INTEGER PRIMARY KEY" + (sqlite ? "" : " AUTO_INCREMENT") + ", uuid VARCHAR(36) NOT NULL, name VARCHAR(32) NOT NULL, ip VARCHAR(64) NOT NULL, punishment_id VARCHAR(6) NOT NULL, matched VARCHAR(16) NOT NULL, created BIGINT NOT NULL)");
-            executeDdl(c, "CREATE TABLE IF NOT EXISTS ip_exempt (uuid VARCHAR(36) NOT NULL PRIMARY KEY, name VARCHAR(32) NOT NULL, added_by VARCHAR(32) NOT NULL)");
-            executeDdl(c, "CREATE INDEX IF NOT EXISTS idx_punishments_target ON punishments (target_uuid, created)");
-            executeDdl(c, "CREATE INDEX IF NOT EXISTS idx_player_ips_ip ON player_ips (ip, last_seen)");
-            executeDdl(c, "CREATE INDEX IF NOT EXISTS idx_join_attempts_uuid ON join_attempts (uuid, created)");
+        try {
+            Connection c = dataSource.getConnection();
+            if (consecutiveFailures.getAndSet(0) > 0 && degraded) {
+                degraded = false;
+                log.info("Database connection recovered.");
+            }
+            return c;
         } catch (SQLException e) {
-            log.severe("Database migration failed: " + e.getMessage());
-            throw new IllegalStateException(e);
+            int failures = consecutiveFailures.incrementAndGet();
+            if (failures >= DEGRADED_THRESHOLD && !degraded) {
+                degraded = true;
+                log.severe("Database appears to be DOWN after " + failures + " consecutive failures. "
+                        + "Punishments remain cached but new changes will be lost until recovery. Last error: " + e.getMessage());
+            }
+            throw e;
         }
     }
 
-    private void executeDdl(Connection c, String ddl) throws SQLException {
-        try (Statement st = c.createStatement()) {
-            st.execute(ddl);
+    // ---- sync changelog (Phase: network synchronization) ----
+
+    public long maxSyncSeq() {
+        try (Connection c = connection();
+             PreparedStatement ps = c.prepareStatement("SELECT COALESCE(MAX(seq), 0) FROM sync_changes");
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0;
+        } catch (SQLException e) {
+            log.warning("maxSyncSeq failed: " + e.getMessage());
+            return 0;
         }
+    }
+
+    public List<SyncChange> pollSyncChanges(long lastSeq, int limit) {
+        List<SyncChange> out = new ArrayList<>();
+        try (Connection c = connection();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT seq, action, punishment_id FROM sync_changes WHERE seq > ? ORDER BY seq ASC LIMIT ?")) {
+            ps.setLong(1, lastSeq);
+            ps.setInt(2, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    out.add(new SyncChange(rs.getLong(1), rs.getString(2), rs.getString(3)));
+                }
+            }
+        } catch (SQLException e) {
+            log.warning("pollSyncChanges failed: " + e.getMessage());
+        }
+        return out;
+    }
+
+    public Punishment findPunishment(String id) {
+        try (Connection c = connection();
+             PreparedStatement ps = c.prepareStatement("SELECT * FROM punishments WHERE id = ?")) {
+            ps.setString(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapPunishment(rs);
+                }
+            }
+        } catch (SQLException e) {
+            log.warning("findPunishment failed: " + e.getMessage());
+        }
+        return null;
     }
 
     // ---- players ----
@@ -220,41 +281,186 @@ public final class Database {
 
     // ---- punishments ----
 
-    public void insertPunishment(Punishment p) {
-        for (int attempt = 0; attempt < 5; attempt++) {
-            try (Connection c = connection();
-                 PreparedStatement ps = c.prepareStatement(
-                         "INSERT INTO punishments (id, type, target_uuid, target_name, target_ip, reason, staff_uuid, staff_name, created, expires, status, lifted_by, lifted_reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
-                ps.setString(1, p.id());
-                ps.setString(2, p.type().name());
-                ps.setString(3, p.targetUuid().toString());
-                ps.setString(4, p.targetName());
-                ps.setString(5, p.targetIp());
-                ps.setString(6, p.reason());
-                ps.setString(7, p.staffUuid());
-                ps.setString(8, p.staffName());
-                ps.setLong(9, p.created());
-                if (p.expires() == null) {
-                    ps.setNull(10, java.sql.Types.BIGINT);
-                } else {
-                    ps.setLong(10, p.expires());
+    /**
+     * Issues a punishment atomically: expires any still-active punishment of the same target and
+     * type, inserts the new row and writes a {@code sync_changes} entry - or rolls all of it back.
+     * Returns false when the transaction failed and nothing was persisted.
+     */
+    public boolean issuePunishment(Punishment p) {
+        String punishmentId = p.id();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try (Connection c = connection()) {
+                boolean oldAutoCommit = c.getAutoCommit();
+                c.setAutoCommit(false);
+                try {
+                    long now = System.currentTimeMillis();
+                    try (PreparedStatement expire = c.prepareStatement(
+                            "UPDATE punishments SET status = 'EXPIRED', updated_at = ? WHERE target_uuid = ? AND type = ? AND status = 'ACTIVE'")) {
+                        expire.setLong(1, now);
+                        expire.setString(2, p.targetUuid().toString());
+                        expire.setString(3, p.type().name());
+                        expire.executeUpdate();
+                    }
+                    try (PreparedStatement ins = c.prepareStatement(
+                            "INSERT INTO punishments (id, type, target_uuid, target_name, target_ip, reason, staff_uuid, staff_name, created, expires, status, lifted_by, lifted_reason, server_id, scope, updated_at) "
+                                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                        ins.setString(1, punishmentId);
+                        ins.setString(2, p.type().name());
+                        ins.setString(3, p.targetUuid().toString());
+                        ins.setString(4, p.targetName());
+                        ins.setString(5, p.targetIp());
+                        ins.setString(6, p.reason());
+                        ins.setString(7, p.staffUuid());
+                        ins.setString(8, p.staffName());
+                        ins.setLong(9, p.created());
+                        if (p.expires() == null) {
+                            ins.setNull(10, Types.BIGINT);
+                        } else {
+                            ins.setLong(10, p.expires());
+                        }
+                        ins.setString(11, p.status().name());
+                        ins.setString(12, p.liftedBy());
+                        ins.setString(13, p.liftedReason());
+                        ins.setString(14, p.serverId() == null || p.serverId().isBlank() ? serverId : p.serverId());
+                        ins.setString(15, p.scope() == null || p.scope().isBlank() ? "network" : p.scope());
+                        ins.setLong(16, now);
+                        ins.executeUpdate();
+                    }
+                    writeSyncChange(c, now, "issue", punishmentId);
+                    c.commit();
+                    c.setAutoCommit(oldAutoCommit);
+                    return true;
+                } catch (SQLException e) {
+                    try {
+                        c.rollback();
+                    } catch (SQLException rollbackFailure) {
+                        log.warning("issuePunishment rollback failed: " + rollbackFailure.getMessage());
+                    }
+                    c.setAutoCommit(oldAutoCommit);
+                    if (attempt == 0 && isDuplicateKey(e)) {
+                        punishmentId = IdGenerator.nextId();
+                        log.warning("Punishment id collision, retrying with a fresh id.");
+                        continue;
+                    }
+                    log.severe("issuePunishment failed: " + e.getMessage());
+                    return false;
                 }
-                ps.setString(11, p.status().name());
-                ps.setString(12, p.liftedBy());
-                ps.setString(13, p.liftedReason());
-                ps.executeUpdate();
-                return;
             } catch (SQLException e) {
-                if (attempt == 4) {
-                    log.severe("insertPunishment failed: " + e.getMessage());
-                    return;
-                }
-                Punishment dup = p;
-                p = new Punishment(IdGenerator.nextId(), dup.type(), dup.targetUuid(), dup.targetName(),
-                        dup.targetIp(), dup.reason(), dup.staffUuid(), dup.staffName(), dup.created(),
-                        dup.expires(), dup.status(), dup.liftedBy(), dup.liftedReason());
+                log.severe("issuePunishment failed: " + e.getMessage());
+                return false;
             }
         }
+        return false;
+    }
+
+    /**
+     * Marks a punishment LIFTED and records a changelog entry atomically.
+     * Returns false when the transaction failed.
+     */
+    public boolean liftPunishment(Punishment p, String liftedBy, String liftedReason) {
+        try (Connection c = connection()) {
+            boolean oldAutoCommit = c.getAutoCommit();
+            c.setAutoCommit(false);
+            try {
+                long now = System.currentTimeMillis();
+                try (PreparedStatement upd = c.prepareStatement(
+                        "UPDATE punishments SET status = ?, lifted_by = ?, lifted_reason = ?, updated_at = ? WHERE id = ?")) {
+                    upd.setString(1, PunishmentStatus.LIFTED.name());
+                    upd.setString(2, liftedBy);
+                    upd.setString(3, liftedReason);
+                    upd.setLong(4, now);
+                    upd.setString(5, p.id());
+                    upd.executeUpdate();
+                }
+                writeSyncChange(c, now, "lift", p.id());
+                c.commit();
+                c.setAutoCommit(oldAutoCommit);
+                return true;
+            } catch (SQLException e) {
+                try {
+                    c.rollback();
+                } catch (SQLException rollbackFailure) {
+                    log.warning("liftPunishment rollback failed: " + rollbackFailure.getMessage());
+                }
+                c.setAutoCommit(oldAutoCommit);
+                log.severe("liftPunishment failed: " + e.getMessage());
+                return false;
+            }
+        } catch (SQLException e) {
+            log.severe("liftPunishment failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Expires ACTIVE punishments whose time is up and records changelog entries for each.
+     * Returns the expired ids so callers can drop them from caches.
+     */
+    public List<String> expireDue(long now) {
+        List<String> expiredIds = new ArrayList<>();
+        try (Connection c = connection()) {
+            boolean oldAutoCommit = c.getAutoCommit();
+            c.setAutoCommit(false);
+            try {
+                try (PreparedStatement select = c.prepareStatement(
+                        "SELECT id FROM punishments WHERE status = 'ACTIVE' AND expires IS NOT NULL AND expires <= ?")) {
+                    select.setLong(1, now);
+                    try (ResultSet rs = select.executeQuery()) {
+                        while (rs.next()) {
+                            expiredIds.add(rs.getString(1));
+                        }
+                    }
+                }
+                if (expiredIds.isEmpty()) {
+                    c.commit();
+                    c.setAutoCommit(oldAutoCommit);
+                    return expiredIds;
+                }
+                for (String id : expiredIds) {
+                    try (PreparedStatement upd = c.prepareStatement(
+                            "UPDATE punishments SET status = 'EXPIRED', updated_at = ? WHERE id = ? AND status = 'ACTIVE'")) {
+                        upd.setLong(1, now);
+                        upd.setString(2, id);
+                        upd.executeUpdate();
+                    }
+                    writeSyncChange(c, now, "expire", id);
+                }
+                c.commit();
+                c.setAutoCommit(oldAutoCommit);
+                return expiredIds;
+            } catch (SQLException e) {
+                try {
+                    c.rollback();
+                } catch (SQLException rollbackFailure) {
+                    log.warning("expireDue rollback failed: " + rollbackFailure.getMessage());
+                }
+                c.setAutoCommit(oldAutoCommit);
+                log.warning("expireDue failed: " + e.getMessage());
+                return List.of();
+            }
+        } catch (SQLException e) {
+            log.warning("expireDue failed: " + e.getMessage());
+            return List.of();
+        }
+    }
+
+    private void writeSyncChange(Connection c, long now, String action, String punishmentId) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "INSERT INTO sync_changes (at, action, punishment_id) VALUES (?, ?, ?)")) {
+            ps.setLong(1, now);
+            ps.setString(2, action);
+            ps.setString(3, punishmentId);
+            ps.executeUpdate();
+        }
+    }
+
+    private boolean isDuplicateKey(SQLException e) {
+        String state = e.getSQLState();
+        if (state != null && (state.startsWith("23") || state.equals("23000"))) {
+            return true;
+        }
+        String message = e.getMessage();
+        return message != null && (message.toLowerCase().contains("duplicate") || message.toLowerCase().contains("unique"));
     }
 
     public List<Punishment> loadActivePunishments() {
@@ -310,13 +516,15 @@ public final class Database {
         int offset = (page - 1) * pageSize;
         String typeClause = type == PunishmentType.TEMPMUTE ? "type = 'TEMPMUTE'" : "type IN ('TEMPBAN', 'PERMBAN')";
         try (Connection c = connection();
-             PreparedStatement ps = c.prepareStatement("SELECT * FROM punishments WHERE status = 'ACTIVE' AND " + typeClause + " ORDER BY created DESC LIMIT ? OFFSET ?")) {
-            ps.setInt(1, pageSize);
-            ps.setInt(2, offset);
+             PreparedStatement ps = c.prepareStatement("SELECT * FROM punishments WHERE status = 'ACTIVE' AND " + typeClause + " AND (scope = 'network' OR server_id = ?) ORDER BY created DESC LIMIT ? OFFSET ?")) {
+            ps.setString(1, serverId);
+            ps.setInt(2, pageSize);
+            ps.setInt(3, offset);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    if (mapPunishment(rs).isActiveAt(System.currentTimeMillis())) {
-                        out.add(mapPunishment(rs));
+                    Punishment p = mapPunishment(rs);
+                    if (p.isActiveAt(System.currentTimeMillis())) {
+                        out.add(p);
                     }
                 }
             }
@@ -329,8 +537,9 @@ public final class Database {
     public int countActiveOfType(PunishmentType type) {
         String typeClause = type == PunishmentType.TEMPMUTE ? "type = 'TEMPMUTE'" : "type IN ('TEMPBAN', 'PERMBAN')";
         try (Connection c = connection();
-             PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM punishments WHERE status = 'ACTIVE' AND " + typeClause + " AND (expires IS NULL OR expires > ?)")) {
-            ps.setLong(1, System.currentTimeMillis());
+             PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM punishments WHERE status = 'ACTIVE' AND " + typeClause + " AND (scope = 'network' OR server_id = ?) AND (expires IS NULL OR expires > ?)")) {
+            ps.setString(1, serverId);
+            ps.setLong(2, System.currentTimeMillis());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return rs.getInt(1);
@@ -376,40 +585,18 @@ public final class Database {
         return 0;
     }
 
-    public void updatePunishmentStatus(String id, PunishmentStatus status, String liftedBy, String liftedReason) {
-        try (Connection c = connection();
-             PreparedStatement ps = c.prepareStatement("UPDATE punishments SET status = ?, lifted_by = ?, lifted_reason = ? WHERE id = ?")) {
-            ps.setString(1, status.name());
-            ps.setString(2, liftedBy);
-            ps.setString(3, liftedReason);
-            ps.setString(4, id);
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            log.warning("updatePunishmentStatus failed: " + e.getMessage());
-        }
-    }
-
-    public void expireInDb(long now) {
-        try (Connection c = connection();
-             PreparedStatement ps = c.prepareStatement("UPDATE punishments SET status = 'EXPIRED' WHERE status = 'ACTIVE' AND expires IS NOT NULL AND expires <= ?")) {
-            ps.setLong(1, now);
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            log.warning("expireInDb failed: " + e.getMessage());
-        }
-    }
-
     // ---- warns / notes / tp / attempts / exempt ----
 
     public void insertWarn(UUID targetUuid, String targetName, String reason, String staffUuid, String staffName, long now) {
         try (Connection c = connection();
-             PreparedStatement ps = c.prepareStatement("INSERT INTO warns (target_uuid, target_name, reason, staff_uuid, staff_name, created) VALUES (?, ?, ?, ?, ?, ?)")) {
+             PreparedStatement ps = c.prepareStatement("INSERT INTO warns (target_uuid, target_name, reason, staff_uuid, staff_name, created, server_id) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, targetUuid.toString());
             ps.setString(2, targetName);
             ps.setString(3, reason);
             ps.setString(4, staffUuid);
             ps.setString(5, staffName);
             ps.setLong(6, now);
+            ps.setString(7, serverId);
             ps.executeUpdate();
         } catch (SQLException e) {
             log.warning("insertWarn failed: " + e.getMessage());
@@ -450,12 +637,13 @@ public final class Database {
 
     public void insertNote(UUID targetUuid, String targetName, String author, String text, long now) {
         try (Connection c = connection();
-             PreparedStatement ps = c.prepareStatement("INSERT INTO notes (target_uuid, target_name, author, text, created) VALUES (?, ?, ?, ?, ?)")) {
+             PreparedStatement ps = c.prepareStatement("INSERT INTO notes (target_uuid, target_name, author, text, created, server_id) VALUES (?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, targetUuid.toString());
             ps.setString(2, targetName);
             ps.setString(3, author);
             ps.setString(4, text);
             ps.setLong(5, now);
+            ps.setString(6, serverId);
             ps.executeUpdate();
         } catch (SQLException e) {
             log.warning("insertNote failed: " + e.getMessage());
@@ -480,7 +668,7 @@ public final class Database {
 
     public void insertTpLog(String staffUuid, String staffName, UUID targetUuid, String targetName, String from, String to, long now) {
         try (Connection c = connection();
-             PreparedStatement ps = c.prepareStatement("INSERT INTO tp_log (staff_uuid, staff_name, target_uuid, target_name, from_loc, to_loc, created) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
+             PreparedStatement ps = c.prepareStatement("INSERT INTO tp_log (staff_uuid, staff_name, target_uuid, target_name, from_loc, to_loc, created, server_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, staffUuid);
             ps.setString(2, staffName);
             ps.setString(3, targetUuid.toString());
@@ -488,6 +676,7 @@ public final class Database {
             ps.setString(5, from);
             ps.setString(6, to);
             ps.setLong(7, now);
+            ps.setString(8, serverId);
             ps.executeUpdate();
         } catch (SQLException e) {
             log.warning("insertTpLog failed: " + e.getMessage());
@@ -496,13 +685,14 @@ public final class Database {
 
     public void insertJoinAttempt(UUID uuid, String name, String ip, String punishmentId, String matched, long now) {
         try (Connection c = connection();
-             PreparedStatement ps = c.prepareStatement("INSERT INTO join_attempts (uuid, name, ip, punishment_id, matched, created) VALUES (?, ?, ?, ?, ?, ?)")) {
+             PreparedStatement ps = c.prepareStatement("INSERT INTO join_attempts (uuid, name, ip, punishment_id, matched, created, server_id) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, uuid.toString());
             ps.setString(2, name);
             ps.setString(3, ip);
             ps.setString(4, punishmentId);
             ps.setString(5, matched);
             ps.setLong(6, now);
+            ps.setString(7, serverId);
             ps.executeUpdate();
         } catch (SQLException e) {
             log.warning("insertJoinAttempt failed: " + e.getMessage());
@@ -553,12 +743,13 @@ public final class Database {
 
     public void addIpExempt(UUID uuid, String name, String addedBy) {
         String upsertSql = sqlite
-                ? "INSERT INTO ip_exempt (uuid, name, added_by) VALUES (?, ?, ?) ON CONFLICT(uuid) DO UPDATE SET name = excluded.name"
-                : "INSERT INTO ip_exempt (uuid, name, added_by) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)";
+                ? "INSERT INTO ip_exempt (uuid, name, added_by, server_id) VALUES (?, ?, ?, ?) ON CONFLICT(uuid) DO UPDATE SET name = excluded.name"
+                : "INSERT INTO ip_exempt (uuid, name, added_by, server_id) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)";
         try (Connection c = connection(); PreparedStatement ps = c.prepareStatement(upsertSql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, name);
             ps.setString(3, addedBy);
+            ps.setString(4, serverId);
             ps.executeUpdate();
         } catch (SQLException e) {
             log.warning("addIpExempt failed: " + e.getMessage());
@@ -576,11 +767,12 @@ public final class Database {
     }
 
     private Punishment mapPunishment(ResultSet rs) throws SQLException {
-        String expiresStr = rs.getString("expires");
         long expiresValue = rs.getLong("expires");
         boolean expiresNull = rs.wasNull();
         Long expires = expiresNull ? null : expiresValue;
         String staffUuid = rs.getString("staff_uuid");
+        String serverIdValue = rs.getString("server_id");
+        String scopeValue = rs.getString("scope");
         return new Punishment(
                 rs.getString("id"),
                 PunishmentType.valueOf(rs.getString("type")),
@@ -594,7 +786,9 @@ public final class Database {
                 expires,
                 PunishmentStatus.valueOf(rs.getString("status")),
                 rs.getString("lifted_by"),
-                rs.getString("lifted_reason"));
+                rs.getString("lifted_reason"),
+                serverIdValue == null || serverIdValue.isBlank() ? "network" : serverIdValue,
+                scopeValue == null || scopeValue.isBlank() ? "network" : scopeValue);
     }
 
     public void close() {

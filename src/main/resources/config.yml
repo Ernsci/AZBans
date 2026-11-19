@@ -5,7 +5,18 @@ config-version: 1
 license-key: ""
 
 storage:
-  # sqlite or mysql
+  # sqlite (single server, zero configuration) or mysql (network-wide deployments).
+  # Network setup: point every server at the SAME MySQL database, give each server its own
+  # name under `network.server-name`, and leave `network.sync` at `auto`.
+  #   storage:
+  #     type: mysql
+  #     mysql:
+  #       host: 10.0.0.5
+  #       port: 3306
+  #       database: advancedbans
+  #       username: advancedbans
+  #       password: "change-me"
+  #       pool-size: 4
   type: sqlite
   mysql:
     host: localhost
@@ -14,6 +25,14 @@ storage:
     username: root
     password: ""
     pool-size: 4
+
+# Network synchronization. One database shared by several servers (requires storage.type: mysql;
+# with sqlite sync stays disabled and this plugin behaves as a standalone server).
+network:
+  # Unique name for THIS server (e.g. "survival-1", "lobby", "skyblock"). Recorded on every
+  # punishment, warn, note and join attempt so staff can see where actions happened.
+  # Leave empty to auto-generate a stable id from this machine + port.
+  server-name: ""
 
 # Minimum and maximum allowed punishment durations.
 durations:

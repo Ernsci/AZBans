@@ -1,7 +1,6 @@
 package me.eren.advancedbans.service;
 
 import me.eren.advancedbans.model.Punishment;
-import me.eren.advancedbans.model.PunishmentStatus;
 import me.eren.advancedbans.model.PunishmentType;
 import me.eren.advancedbans.storage.Database;
 import org.bukkit.Bukkit;
@@ -21,21 +20,33 @@ public final class PunishmentService {
     private final Plugin plugin;
     private final Logger log;
     private final Database db;
+    private final String serverId;
     private final Map<UUID, Punishment> directByPlayer = new ConcurrentHashMap<>();
     private final Map<String, Punishment> ipBansByIp = new ConcurrentHashMap<>();
     private final Map<UUID, Punishment> mutesByPlayer = new ConcurrentHashMap<>();
 
-    public PunishmentService(Plugin plugin, Logger log, Database db) {
+    public PunishmentService(Plugin plugin, Logger log, Database db, String serverId) {
         this.plugin = plugin;
         this.log = log;
         this.db = db;
+        this.serverId = serverId;
+    }
+
+    public String serverId() {
+        return serverId;
     }
 
     public void loadActive() {
+        directByPlayer.clear();
+        ipBansByIp.clear();
+        mutesByPlayer.clear();
         List<Punishment> active = db.loadActivePunishments();
         long now = System.currentTimeMillis();
         for (Punishment p : active) {
             if (!p.isActiveAt(now)) {
+                continue;
+            }
+            if (!p.appliesTo(serverId)) {
                 continue;
             }
             cachePunishment(p);
@@ -46,11 +57,11 @@ public final class PunishmentService {
     private void cachePunishment(Punishment p) {
         if (p.type() == PunishmentType.TEMPMUTE) {
             mutesByPlayer.put(p.targetUuid(), p);
-        } else {
-            directByPlayer.put(p.targetUuid(), p);
-            if (p.targetIp() != null && !p.targetIp().isBlank()) {
-                ipBansByIp.put(p.targetIp(), p);
-            }
+            return;
+        }
+        directByPlayer.put(p.targetUuid(), p);
+        if (p.targetIp() != null && !p.targetIp().isBlank()) {
+            ipBansByIp.put(p.targetIp(), p);
         }
     }
 
@@ -130,21 +141,19 @@ public final class PunishmentService {
         return out;
     }
 
+    /**
+     * Issues a punishment on this server: updates the local cache immediately and persists via a
+     * single transaction (which also writes the cross-server changelog). Failures in the database
+     * do not revert the local cache; the database is authoritative on the next reload/sync.
+     */
     public void issue(Punishment p, boolean silent) {
-        if (p.type() == PunishmentType.TEMPMUTE) {
-            Punishment existing = mutesByPlayer.get(p.targetUuid());
-            if (existing != null && existing.isActiveAt(System.currentTimeMillis())) {
-                db.updatePunishmentStatus(existing.id(), PunishmentStatus.EXPIRED, existing.liftedBy(), existing.liftedReason());
-            }
-        } else {
-            Punishment existing = directByPlayer.get(p.targetUuid());
-            if (existing != null && existing.isActiveAt(System.currentTimeMillis())) {
-                db.updatePunishmentStatus(existing.id(), PunishmentStatus.EXPIRED, existing.liftedBy(), existing.liftedReason());
-            }
+        Punishment previous = p.type() == PunishmentType.TEMPMUTE ? mutesByPlayer.get(p.targetUuid()) : directByPlayer.get(p.targetUuid());
+        if (previous != null) {
+            uncachePunishment(previous);
         }
         cachePunishment(p);
         db.supply(() -> {
-            db.insertPunishment(p);
+            db.issuePunishment(p);
             return null;
         });
     }
@@ -156,7 +165,7 @@ public final class PunishmentService {
         }
         uncachePunishment(p);
         db.supply(() -> {
-            db.updatePunishmentStatus(p.id(), PunishmentStatus.LIFTED, liftedBy, reason);
+            db.liftPunishment(p, liftedBy, reason);
             return null;
         });
         return true;
@@ -169,7 +178,7 @@ public final class PunishmentService {
         }
         uncachePunishment(p);
         db.supply(() -> {
-            db.updatePunishmentStatus(p.id(), PunishmentStatus.LIFTED, liftedBy, reason);
+            db.liftPunishment(p, liftedBy, reason);
             return null;
         });
         return true;
@@ -195,12 +204,12 @@ public final class PunishmentService {
                 mutesByPlayer.remove(e.getKey(), e.getValue());
             }
         }
-        if (!expired.isEmpty()) {
-            db.supply(() -> {
-                db.expireInDb(now);
-                return null;
-            });
-        }
+        // Expiry is deterministic by wall clock, but still persist it so other servers see the
+        // transition and the changelog triggers a cross-server cache refresh.
+        db.supply(() -> {
+            db.expireDue(now);
+            return null;
+        });
     }
 
     public Collection<UUID> knownSuspendedUuids() {

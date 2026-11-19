@@ -20,6 +20,7 @@ your license key into `config.yml`, and you're done.
 - **No look-alike IDs**: every punishment gets a unique ID (no 0/O, 1/l)
 - Ban-evasion alerts: alts sharing a banned IP are blocked and reported to staff
 - Paged history, alt detection, staff history, private notes
+- Network-ready: shared MySQL/MariaDB, automatic in-place schema migrations, per-server audit stamping, graceful degraded mode on database outages
 - Discord webhook for punishments
 - Public API + cancellable events for other plugins
 

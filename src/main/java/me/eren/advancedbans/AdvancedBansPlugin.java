@@ -50,6 +50,11 @@ public final class AdvancedBansPlugin extends JavaPlugin {
         this.config = PluginConfig.load(cfg, getLogger());
         this.lang = new LangManager(getDataFolder(), getLogger());
 
+        String configuredServer = cfg.getString("network.server-name", "");
+        String serverId = configuredServer == null || configuredServer.trim().isEmpty()
+                ? me.eren.advancedbans.util.ServerIdentity.compute()
+                : configuredServer.trim();
+
         String storageType = cfg.getString("storage.type", "sqlite");
         this.db = new Database(getLogger(), getDataFolder(), storageType,
                 cfg.getString("storage.mysql.host", "localhost"),
@@ -57,12 +62,18 @@ public final class AdvancedBansPlugin extends JavaPlugin {
                 cfg.getString("storage.mysql.database", "advancedbans"),
                 cfg.getString("storage.mysql.username", "root"),
                 cfg.getString("storage.mysql.password", ""),
-                cfg.getInt("storage.mysql.pool-size", 4));
-        db.init();
+                cfg.getInt("storage.mysql.pool-size", 4), serverId);
+        try {
+            db.init();
+        } catch (IllegalStateException e) {
+            getLogger().severe("AdvancedBans could not start: database initialization failed. The plugin has been disabled.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
 
         PlayerKnowledgeService knowledge = new PlayerKnowledgeService(getLogger(), db);
         knowledge.loadAll();
-        this.punishments = new PunishmentService(this, getLogger(), db);
+        this.punishments = new PunishmentService(this, getLogger(), db, serverId);
         punishments.loadActive();
         this.freeze = new FreezeManager();
         this.teleports = new TeleportManager();
@@ -76,6 +87,8 @@ public final class AdvancedBansPlugin extends JavaPlugin {
 
         WebhookService webhook = new WebhookService(getLogger(), config.discordEnabled, config.discordUrl, config.discordMessage);
         ScreenRenderer screens = new ScreenRenderer(lang, config, getLogger());
+
+
         AbCommand command = new AbCommand(this, config, lang, screens, punishments, knowledge, db,
                 freeze, teleports, webhook, ipExempt);
 
@@ -97,6 +110,7 @@ public final class AdvancedBansPlugin extends JavaPlugin {
             });
         }, 1200L, 1200L);
 
+        getLogger().info("Network server id: " + serverId);
         getLogger().info("AdvancedBans enabled (" + punishments.allActiveDirectBans().size() + " active bans, "
                 + punishments.allActiveMutes().size() + " active mutes).");
     }
