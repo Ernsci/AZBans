@@ -33,6 +33,14 @@ final class SchemaMigrator {
     private SchemaMigrator() {
     }
 
+    /** All SQL built by this class uses internal constants only; guard identifiers anyway. */
+    private static String identifier(String name) {
+        if (!name.matches("[A-Za-z_][A-Za-z0-9_]*")) {
+            throw new IllegalArgumentException("unsafe SQL identifier: " + name);
+        }
+        return name;
+    }
+
     static void migrate(Connection c, boolean sqlite, Logger log) throws SQLException {
         int version = readVersion(c);
         if (version >= CURRENT_VERSION) {
@@ -120,7 +128,7 @@ final class SchemaMigrator {
     private static boolean tableExists(Connection c, boolean sqlite, String table) throws SQLException {
         try (Statement st = c.createStatement()) {
             if (sqlite) {
-                try (ResultSet rs = st.executeQuery("SELECT name FROM sqlite_master WHERE type='table' AND name='" + table + "'")) {
+                try (ResultSet rs = st.executeQuery("SELECT name FROM sqlite_master WHERE type='table' AND name='" + identifier(table) + "'")) {
                     return rs.next();
                 }
             }
@@ -136,14 +144,14 @@ final class SchemaMigrator {
         Set<String> columns = new HashSet<>();
         try (Statement st = c.createStatement()) {
             if (sqlite) {
-                try (ResultSet rs = st.executeQuery("PRAGMA table_info(" + table + ")")) {
+                try (ResultSet rs = st.executeQuery("PRAGMA table_info(" + identifier(table) + ")")) {
                     while (rs.next()) {
                         columns.add(rs.getString("name").toLowerCase());
                     }
                 }
             } else {
                 try (ResultSet rs = st.executeQuery(
-                        "SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = '" + table + "'")) {
+                        "SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = '" + identifier(table) + "'")) {
                     while (rs.next()) {
                         columns.add(rs.getString(1).toLowerCase());
                     }
@@ -153,7 +161,7 @@ final class SchemaMigrator {
         if (columns.contains(column.toLowerCase())) {
             return;
         }
-        executeDdl(c, "ALTER TABLE " + table + " ADD COLUMN " + definition);
+        executeDdl(c, "ALTER TABLE " + identifier(table) + " ADD COLUMN " + definition);
     }
 
     private static void executeDdl(Connection c, String ddl) throws SQLException {

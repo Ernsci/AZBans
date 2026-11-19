@@ -135,3 +135,15 @@ Support: https://discord.gg/MwjpYSA5jg
 Self-hosted anonymous usage metrics: the plugin pings your license server
 every 6 hours, and the License Console Overview shows server counts and
 version breakdowns per plugin. `metrics.enabled: false` opts out.
+
+## Known limits
+
+- Player name resolution caches the whole `players` table in memory at
+  boot; on a very large network this is a few MB per hundred thousand
+  known players.
+- Punishments issued through the `AdvancedBansApi` (by other plugins)
+  do not trigger the staff broadcasts and webhook — add your own
+  notification if you need one.
+- Network synchronization requires a shared MySQL/MariaDB; SQLite is
+  single-server only. Cross-server enforcement applies to punishments
+  in scope `network` (the default).
