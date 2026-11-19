@@ -94,6 +94,11 @@ public final class Database {
             dataFolder.mkdirs();
             File dbFile = new File(dataFolder, "advancedbans.db");
             hc.setJdbcUrl("jdbc:sqlite:" + dbFile.getAbsolutePath());
+            // SQLite is single-writer: one connection serializes every statement and avoids
+            // SQLITE_BUSY between our own executor threads. Wait briefly for locks regardless.
+            hc.setMaximumPoolSize(1);
+            hc.setMinimumIdle(1);
+            hc.setConnectionInitSql("PRAGMA busy_timeout = 5000");
         } else {
             hc.setJdbcUrl("jdbc:mysql://" + host + ":" + port + "/" + dbName
                     + "?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8&useUnicode=true"
