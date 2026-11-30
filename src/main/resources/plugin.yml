@@ -1,0 +1,98 @@
+name: IZBans
+version: '${version}'
+main: me.eren.izbans.IZBansPlugin
+api-version: '1.21'
+folia-supported: true
+description: "Punishment management for Paper/Folia/Spigot: temp/perm bans with IP bans, mutes, warns, notes, freeze, teleport, Discord webhook."
+author: ItsAzStudio
+
+commands:
+  izbans:
+    description: IZBans admin commands
+    aliases: [ab]
+  tempban:
+    description: Temporarily ban a player
+  permban:
+    description: Permanently ban a player
+  tempmute:
+    description: Temporarily mute a player
+  unban:
+    description: Unban a player
+  unmute:
+    description: Unmute a player
+  kick:
+    description: Kick a player
+  warn:
+    description: Warn a player
+  check:
+    description: Check a player's punishment status
+  history:
+    description: View punishment history
+  alts:
+    description: View alt accounts
+  banlist:
+    description: List active bans
+  mutelist:
+    description: List active mutes
+  note:
+    description: Add a staff note
+  freeze:
+    description: Freeze a player
+  tp:
+    description: Teleport to a player
+  tphere:
+    description: Teleport a player to you
+  tpback:
+    description: Teleport back
+
+permissions:
+  izbans.ban:
+    default: op
+  izbans.unban:
+    default: op
+  izbans.mute:
+    default: op
+  izbans.unmute:
+    default: op
+  izbans.kick:
+    default: op
+  izbans.warn:
+    default: op
+  izbans.check:
+    default: op
+  izbans.history:
+    default: op
+  izbans.alts:
+    default: op
+  izbans.banlist:
+    default: op
+  izbans.note:
+    default: op
+  izbans.staffhistory:
+    default: op
+  izbans.staffstats:
+    default: op
+  izbans.use:
+    default: op
+  izbans.templates:
+    default: op
+  izbans.freeze:
+    default: op
+  izbans.ipexempt:
+    default: op
+  izbans.reload:
+    default: op
+  izbans.tp:
+    default: op
+  izbans.preview:
+    default: op
+  izbans.view.ip:
+    default: op
+  izbans.notify:
+    default: op
+  izbans.exempt:
+    default: false
+  izbans.exempt.ip:
+    default: false
+  izbans.exempt.tp:
+    default: false

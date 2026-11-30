@@ -1,1 +1,1 @@
-rootProject.name = "AdvancedBans"
+rootProject.name = "IZBans"

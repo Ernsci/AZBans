@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "me.eren"
-version = "1.1.0"
+version = "1.1.2"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
@@ -16,29 +16,17 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
 }
 
-val proguardTools by configurations.creating
-
-val licenseKey: String = (findProperty("licenseKey") as? String) ?: "CHANGE-ME-AT-BUILD"
-val licenseGenDir = layout.buildDirectory.dir("generated-licenses/java").get().asFile.absolutePath
-sourceSets { getByName("main").java.srcDirs(licenseGenDir) }
-val generateLicenseKeys by tasks.registering {
-    group = "build"
-    inputs.property("licenseKey", licenseKey)
-    inputs.property("packageName", "me.eren.advancedbans.license")
-    outputs.dir(licenseGenDir)
-    doLast {
-        val out = File(licenseGenDir, "me/eren/advancedbans/license/LicenseConfig.java")
-        out.parentFile.mkdirs()
-        out.writeText(
-            "package me.eren.advancedbans.license;\n" +
-            "public final class LicenseConfig {\n" +
-            "  public static final String LICENSE_KEY = \"" + licenseKey.replace("\\", "\\\\").replace("\"", "\\\"") + "\";\n" +
-            "  private LicenseConfig() {}\n" +
-            "}\n"
-        )
-    }
+configurations.compileClasspath {
+    attributes.attribute(org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
 }
-tasks.named("compileJava") { dependsOn(generateLicenseKeys) }
+configurations.testCompileClasspath {
+    attributes.attribute(org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+}
+configurations.testRuntimeClasspath {
+    attributes.attribute(org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+}
+
+val proguardTools by configurations.creating
 
 dependencies {
     proguardTools("com.guardsquare:proguard-base:7.10.0")
@@ -55,7 +43,7 @@ dependencies {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-    options.release.set(25)
+    options.release.set(21)
 }
 
 tasks.processResources {
@@ -66,13 +54,14 @@ tasks.processResources {
 
 tasks.shadowJar {
     archiveClassifier.set("")
-    relocate("com.zaxxer.hikari", "me.eren.advancedbans.libs.hikari")
-    relocate("org.xerial", "me.eren.advancedbans.libs.sqlite")
-    relocate("com.mysql", "me.eren.advancedbans.libs.mysql")
-    relocate("com.google.protobuf", "me.eren.advancedbans.libs.protobuf")
+    relocate("com.zaxxer.hikari", "me.eren.izbans.libs.hikari")
+    relocate("org.xerial", "me.eren.izbans.libs.sqlite")
+    relocate("com.mysql", "me.eren.izbans.libs.mysql")
+    relocate("com.google.protobuf", "me.eren.izbans.libs.protobuf")
     minimize()
     // Paper provides SLF4J; let Hikari bind to it instead of bundling our own.
     exclude("org/slf4j/**")
+    exclude("README.md", "README", "CONTRIBUTING.md", "CONTRIBUTING.mc")
 }
 
 tasks.named("jar") { enabled = false }
@@ -87,7 +76,7 @@ val obfuscateJar by tasks.registering(JavaExec::class) {
     group = "build"
     classpath = proguardTools
     val outDir = layout.buildDirectory.dir("libs-obf").get().asFile.absolutePath
-    args("-injars build/libs/AdvancedBans-${project.version}.jar -outjars $outDir/AdvancedBans-${project.version}.jar -libraryjars")
+    args("-injars build/libs/IZBans-${project.version}.jar -outjars $outDir/IZBans-${project.version}.jar -libraryjars")
     args(configurations.getByName("compileClasspath").files.map { it.absolutePath }.joinToString(":"))
     args("-libraryjars")
     args(File(System.getProperty("java.home"), "jmods").listFiles { f -> f.name.endsWith(".jmod") }!!.map { it.absolutePath }.joinToString(":"))

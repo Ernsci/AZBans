@@ -1,83 +1,83 @@
-name: AdvancedBans
+name: IZBans
 version: '${version}'
-main: me.eren.advancedbans.AdvancedBansPlugin
-api-version: '26.3'
-description: "Punishment management for Paper: temp/perm bans with IP bans, mutes, warns, notes, freeze, teleport, Discord webhook."
-author: AzStudio
-
+main: me.eren.izbans.IZBansPlugin
+api-version: '1.21'
+folia-supported: true
+description: "Punishment management for Paper/Folia/Spigot: temp/perm bans with IP bans, mutes, warns, notes, freeze, teleport, Discord webhook."
+author: ItsAzStudio
 permissions:
-  advancedbans.ban:
+  izbans.ban:
     description: Issue tempbans and permbans
     default: op
-  advancedbans.unban:
+  izbans.unban:
     description: Lift bans
     default: op
-  advancedbans.mute:
+  izbans.mute:
     description: Issue tempmutes
     default: op
-  advancedbans.unmute:
+  izbans.unmute:
     description: Lift mutes
     default: op
-  advancedbans.kick:
+  izbans.kick:
     description: Kick players
     default: op
-  advancedbans.warn:
+  izbans.warn:
     description: Issue warnings
     default: op
-  advancedbans.check:
+  izbans.check:
     description: Check a player's current status
     default: op
-  advancedbans.history:
+  izbans.history:
     description: View a player's punishment history
     default: op
-  advancedbans.alts:
+  izbans.alts:
     description: Find other accounts on the same IP
     default: op
-  advancedbans.banlist:
+  izbans.banlist:
     description: List active bans and mutes
     default: op
-  advancedbans.note:
+  izbans.note:
     description: Add staff notes
     default: op
-  advancedbans.staffhistory:
+  izbans.staffhistory:
     description: View what a staff member has issued
     default: op
-  advancedbans.staffstats:
+  izbans.staffstats:
     description: View staff activity statistics
     default: op
-  advancedbans.use:
+  izbans.use:
     description: Apply punishment templates
     default: op
-  advancedbans.templates:
+  izbans.templates:
     description: List punishment templates
     default: op
-  advancedbans.freeze:
+  izbans.freeze:
     description: Freeze and unfreeze players
     default: op
-  advancedbans.ipexempt:
+  izbans.ipexempt:
     description: Manage IP ban exemptions
     default: op
-  advancedbans.reload:
+  izbans.reload:
     description: Reload configuration
     default: op
-  advancedbans.tp:
+  izbans.tp:
     description: Teleport staff and players
     default: op
-  advancedbans.preview:
+  izbans.preview:
     description: Preview ban and mute screens
     default: op
-  advancedbans.view.ip:
+  izbans.view.ip:
     description: See full IP addresses
     default: op
-  advancedbans.notify:
+  izbans.notify:
     description: Receive staff notifications for punishments
     default: op
-  advancedbans.exempt:
+  izbans.exempt:
     description: Holder cannot be punished
     default: false
-  advancedbans.exempt.ip:
+  izbans.exempt.ip:
     description: Holder is skipped by IP bans
     default: false
-  advancedbans.exempt.tp:
+  izbans.exempt.tp:
     description: Holder cannot be pulled with tphere
     default: false

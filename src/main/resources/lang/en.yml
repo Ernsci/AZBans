@@ -1,12 +1,10 @@
-prefix: "<dark_gray>[<red>AdvancedBans</red>]</dark_gray> "
-
+prefix: "<dark_gray>[<red>IZBans</red>]</dark_gray> "
 no-permission: "<red>You do not have permission to use this command.</red>"
 unknown-player: "<red>Player <player> has never joined this server.</red>"
 usage: "<gray>Usage: <usage></gray>"
 reason-too-long: "<red>Reason is too long. Maximum is <max> characters.</red>"
 reason-missing: "<red>Please provide a reason.</red>"
 invalid-duration: "<red>Invalid duration: <input>. <detail></red>"
-
 tempban-issued: "<green>Tempbanned <player> for <duration>. Reason: <reason></green>"
 tempban-issued-no-ip: "<gold>Tempbanned <player> for <duration>. No IP found on record, account banned only. Reason: <reason></gold>"
 permban-issued: "<green>Permanently banned <player>. Reason: <reason></green>"
@@ -27,7 +25,7 @@ freeze-off: "<green>Unfroze <player>.</green>"
 frozen-target: "<red>You are frozen and cannot move or interact.</red>"
 ipexempt-added: "<green><player> is now exempt from IP bans.</green>"
 ipexempt-removed: "<green><player> is no longer exempt from IP bans.</green>"
-reloaded: "<green>AdvancedBans reloaded.</green>"
+reloaded: "<green>IZBans reloaded.</green>"
 support: "<gray>Join our Discord for support: <aqua><invite></aqua></gray>"
 support-missing: "<gray>Support invite not configured yet.</gray>"
 teleported: "<green>Teleported <staff> to <target>.</green>"
@@ -37,7 +35,6 @@ no-teleport-back: "<red>You have no previous location to return to.</red>"
 cannot-punish-self: "<red>You cannot punish yourself.</red>"
 target-exempt: "<red><player> is exempt from punishments.</red>"
 private-ip-refused: "<red>Refused: <player> connects from a private or loopback address. Enable ip-bans.allow-private-ips to override.</red>"
-
 notify:
   tempban: "<dark_gray>[<gold>Staff</gold>]</dark_gray> <gray><staff> tempbanned <player> for <duration>: <reason></gray>"
   permban: "<dark_gray>[<gold>Staff</gold>]</dark_gray> <gray><staff> permanently banned <player>: <reason></gray>"
@@ -47,14 +44,12 @@ notify:
   kick: "<dark_gray>[<gold>Staff</gold>]</dark_gray> <gray><staff> kicked <player>: <reason></gray>"
   warn: "<dark_gray>[<gold>Staff</gold>]</dark_gray> <gray><staff> warned <player>: <reason></gray>"
   rejoin-attempt: "<gold><name> tried to join</gold> <gray>with <match> <id> from <ip>.</gray>"
-
 broadcast:
   tempban: "<red><player> has been tempbanned for <reason></red>"
   permban: "<red><player> has been banned for <reason></red>"
   tempmute: "<gold><player> has been muted for <reason></gold>"
   unban: "<green><player>'s ban has been lifted</green>"
   unmute: "<gold><player>'s mute has been lifted</gold>"
-
 check:
   header: "<gold>--- <player> ---</gold>"
   ban: "<gray>Ban (<id>): <type> by <staff> on <issued>."
@@ -66,54 +61,44 @@ check:
   warns: "<gray>Warnings: <count></gray>"
   join-attempts: "<gray>Blocked join attempts: <count></gray>"
   note: "<gray>[Note] <author>: <text></gray>"
-
 history:
   header: "<gold>--- History for <player> (page <page>/<pages>) ---</gold>"
   entry: "<gray>[<id>] <type> by <staff> - <status> - <scope> - <reason></gray>"
   entry-dates: "<gray>Issued <issued>, expires <expires></gray>"
   lifted-by: "<gray>Lifted by <staff>: <reason></gray>"
   empty: "<gray>No punishments recorded.</gray>"
-
 banlist:
   header: "<gold>--- Active bans (page <page>/<pages>) ---</gold>"
   entry: "<gray>[<id>] <player> (<type>) - <reason> (<remaining> left)</gray>"
   empty: "<gray>No active bans.</gray>"
-
 mutelist:
   header: "<gold>--- Active mutes (page <page>/<pages>) ---</gold>"
   entry: "<gray>[<id>] <player> - <reason> (<remaining> left)</gray>"
   empty: "<gray>No active mutes.</gray>"
-
 alts:
   header: "<gold>--- Accounts on <ip> ---</gold>"
   entry: "<gray><player> (last seen <last-seen>)</gray>"
   empty: "<gray>No other accounts seen on this IP.</gray>"
-
 staffhistory:
   header: "<gold>--- Punishments issued by <staff> (page <page>/<pages>) ---</gold>"
   entry: "<gray>[<id>] <type> -> <player> - <status> - <reason></gray>"
   empty: "<gray>No punishments issued.</gray>"
-
 templates:
   header: "<gold>--- Punishment templates ---</gold>"
   entry: "<gray><name> - <type> - <reason></gray>"
   empty: "<gray>No templates configured. Edit templates.yml.</gray>"
   reloaded: "<green>Templates reloaded: <count> loaded, <errors> error(s).</green>"
   not-found: "<red>Unknown template <name>.</red>"
-
 template-error: "<red>templates.yml: <detail></red>"
 reload-note: "<gray>config.yml changes still require a server restart.</gray>"
-
 staffstats:
   header: "<gold>--- Staff activity: <staff> (last <days> days) ---</gold>"
   row: "<gray><label>: <white><value></white></gray>"
   empty: "<gray>No staff activity recorded.</gray>"
-
 ipexempt-list:
   header: "<gold>--- IP exempt accounts ---</gold>"
   entry: "<gray><player></gray>"
   empty: "<gray>No IP exempt accounts.</gray>"
-
 screens:
   tempban:
     - "<red><bold>You are banned from <server></bold></red>"
