@@ -7,3 +7,5 @@ run/
 classes/
 *.class
 local.properties
+
+graphify-out/
