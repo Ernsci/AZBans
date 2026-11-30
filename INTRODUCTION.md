@@ -1,14 +1,14 @@
-# IZBans
+# AZBans
 
 ## Description
 
-IZBans is a complete punishment system for Paper/Folia servers: tempbans and
+AZBans is a complete punishment system for Paper/Folia servers: tempbans and
 permbans with IP-range bans, tempmutes, warns with auto-escalation, staff
 notes, freeze, teleport, evidence history, and a customizable ban screen. It
 is built to run on a busy network without touching the main thread.
 
 Free plugin. Drop the jar in `plugins/`, start the server, then edit
-`plugins/IZBans/config.yml` if needed.
+`plugins/AZBans/config.yml` if needed.
 
 ## Features
 
@@ -21,7 +21,7 @@ Free plugin. Drop the jar in `plugins/`, start the server, then edit
 - Ban-evasion alerts: alts sharing a banned IP are blocked and reported to staff
 - Paged history, alt detection, staff history, private notes
 - Network-ready: shared MySQL/MariaDB, automatic in-place schema migrations, per-server audit stamping, graceful degraded mode on database outages
-- Punishment templates: YAML-defined presets (fixed reason + duration) with configurable warn-escalation ladders, applied with `/izbans use <template> <user>`
+- Punishment templates: YAML-defined presets (fixed reason + duration) with configurable warn-escalation ladders, applied with `/azbans use <template> <user>`
 - Discord webhook for punishments
 - Public API + cancellable events for other plugins
 
@@ -43,17 +43,17 @@ Free plugin. Drop the jar in `plugins/`, start the server, then edit
 | `/note <user> <text>` | Private staff note |
 | `/freeze <player>` | Screenshare-style freeze |
 | `/tp <player>` / `/tphere <player>` / `/tpback` | Cross-world teleport |
-| `/izbans help` | Show command help |
-| `/izbans reload` | Reload config and messages |
-| `/izbans support` | Show the support Discord |
-| `/izbans preview <screen>` | Test ban/mute screens without banning anyone |
-| `/izbans staffhistory <staff> [page]` | What a staff member issued |
-| `/izbans staffstats <staff> [days]` | Staff activity totals (default 30d) |
-| `/izbans use <template> <user> [-s]` | Apply a punishment template |
-| `/izbans templates` | List configured templates |
-| `/izbans ipexempt add/remove/list` | IP-ban exemptions |
+| `/azbans help` | Show command help |
+| `/azbans reload` | Reload config and messages |
+| `/azbans support` | Show the support Discord |
+| `/azbans preview <screen>` | Test ban/mute screens without banning anyone |
+| `/azbans staffhistory <staff> [page]` | What a staff member issued |
+| `/azbans staffstats <staff> [days]` | Staff activity totals (default 30d) |
+| `/azbans use <template> <user> [-s]` | Apply a punishment template |
+| `/azbans templates` | List configured templates |
+| `/azbans ipexempt add/remove/list` | IP-ban exemptions |
 
-Alias: `/ab` for `/izbans`.
+Alias: `/ab` for `/azbans`.
 
 Durations: `30s`, `15m`, `2h`, `7d`, `2w`, `1mo`, `1y` and combinations like `1d12h`.
 `1mo` is 30 days, `1y` is 365 days. Use `-s` for a silent (staff-only) punishment, `-ip` on a permban to also ban the IP, and `-server` to scope a punishment to this server only (punishments are network-wide by default when servers share one database).
@@ -62,23 +62,23 @@ Durations: `30s`, `15m`, `2h`, `7d`, `2w`, `1mo`, `1y` and combinations like `1d
 
 | Permission | Allows |
 |---|---|
-| `izbans.ban` | tempban and permban |
-| `izbans.unban` / `izbans.mute` / `izbans.unmute` | lift punishments |
-| `izbans.kick` / `izbans.warn` | kick / warn |
-| `izbans.check` / `izbans.history` / `izbans.alts` | inspect players |
-| `izbans.banlist` | banlist + mutelist |
-| `izbans.note` / `izbans.staffhistory` / `izbans.staffstats` | notes + staff review |
-| `izbans.use` / `izbans.templates` | punishment templates |
-| `izbans.freeze` | freeze |
-| `izbans.ipexempt` | manage IP exemptions |
-| `izbans.tp` | teleport commands |
-| `izbans.preview` | preview screens |
-| `izbans.reload` | reload config and messages |
-| `izbans.notify` | staff alerts |
-| `izbans.view.ip` | see full IPs |
-| `izbans.exempt` | cannot be punished |
-| `izbans.exempt.ip` | skipped by IP bans |
-| `izbans.exempt.tp` | cannot be pulled with `tphere` |
+| `azbans.ban` | tempban and permban |
+| `azbans.unban` / `azbans.mute` / `azbans.unmute` | lift punishments |
+| `azbans.kick` / `azbans.warn` | kick / warn |
+| `azbans.check` / `azbans.history` / `azbans.alts` | inspect players |
+| `azbans.banlist` | banlist + mutelist |
+| `azbans.note` / `azbans.staffhistory` / `azbans.staffstats` | notes + staff review |
+| `azbans.use` / `azbans.templates` | punishment templates |
+| `azbans.freeze` | freeze |
+| `azbans.ipexempt` | manage IP exemptions |
+| `azbans.tp` | teleport commands |
+| `azbans.preview` | preview screens |
+| `azbans.reload` | reload config and messages |
+| `azbans.notify` | staff alerts |
+| `azbans.view.ip` | see full IPs |
+| `azbans.exempt` | cannot be punished |
+| `azbans.exempt.ip` | skipped by IP bans |
+| `azbans.exempt.tp` | cannot be pulled with `tphere` |
 
 ## Support
 

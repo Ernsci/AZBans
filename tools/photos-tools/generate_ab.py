@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IZBans v1.1.0 — 5-photo marketplace set (hero/features/gui/install/config).
+"""AZBans v1.1.0 — 5-photo marketplace set (hero/features/gui/install/config).
 
 Style duplicated from the market-ads skill generator
 (~/.config/opencode/skills/market-ads/assets/generate.py). Every string is
@@ -24,7 +24,7 @@ GREEN, RED, GOLD = g.GREEN, g.RED, g.GOLD
 GROTESK, INTER = g.GROTESK, g.INTER
 F = g.F
 
-PLUGIN = "IZBans"
+PLUGIN = "AZBans"
 VERSION = "1.1.0"                      # build.gradle.kts, paper-plugin.yml, banner
 PLATFORM = "Paper 26.3"                # README / INTRODUCTION requirement
 TAGLINE = "Punishment management for Paper."   # README, first sentence
@@ -105,15 +105,15 @@ def features_img(out):
     cards = [
         ("IP bans by default",
          "/tempban bans the account and its IP. IPv6 matches the /64 prefix; "
-         "/izbans ipexempt protects shared networks."),
+         "/azbans ipexempt protects shared networks."),
         ("Warns that escalate",
          "warn-escalation mutes at the threshold you set — shipped default is "
          "3 warns in 30 days, then a 1h mute."),
         ("Templates repeat the decision",
-         "/izbans use <template> <user> applies a named preset from templates.yml, "
+         "/azbans use <template> <user> applies a named preset from templates.yml, "
          "warn ladders included."),
         ("Staff history and stats",
-         "/izbans staffhistory <staff> [page] and /izbans staffstats <staff> [days] — "
+         "/azbans staffhistory <staff> [page] and /azbans staffstats <staff> [days] — "
          "30-day default."),
     ]
     cw, ch2, gap = 880, 260, 32
@@ -209,7 +209,7 @@ def install_img(out):
                F(GROTESK, 44), fill=MUTED + (255,))
     # Steps verbatim from README.md ## Install.
     steps = [
-        ("1", "Put IZBans.jar in plugins/."),
+        ("1", "Put AZBans.jar in plugins/."),
         ("2", "Start the server once. Put your license key in config.yml "
               "(license-key), restart, and edit config.yml / lang/en.yml at will."),
     ]
@@ -224,14 +224,14 @@ def install_img(out):
         y = ty + 34
     d.text((64, y + 6), "Requires Paper 26.3 and Java 25.", font=F(INTER, 24),
            fill=MUTED + (255,))
-    d.text((64, y + 48), "Join the support Discord in game with /izbans support.",
+    d.text((64, y + 48), "Join the support Discord in game with /azbans support.",
            font=F(INTER, 24), fill=MUTED + (255,))
     # Console: the real BannerArt output, redrawn glyph by glyph.
     lines = [
         ("By: ItsAzStudio - V 1.1.0", TEXT),                                # BannerArt credit
         ("Network sync disabled (storage is sqlite or network.sync.enabled=off). "
-         "Single-server mode.", MUTED),                                  # IZBansPlugin:117
-        ("IZBans enabled (0 active bans, 0 active mutes).", GREEN),  # :141
+         "Single-server mode.", MUTED),                                  # AZBansPlugin:117
+        ("AZBans enabled (0 active bans, 0 active mutes).", GREEN),  # :141
     ]
     bx, by, bw = 920, 330, 936
     bh = 58 + 70 + 18 + len(lines) * 34 + 18

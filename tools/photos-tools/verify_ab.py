@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Honesty + layout audit for the IZBans 5-photo set.
+"""Honesty + layout audit for the AZBans 5-photo set.
 
 Every rendered string must map to a real source file. Fails loudly otherwise.
 """
@@ -8,16 +8,16 @@ import sys
 from pathlib import Path
 from PIL import Image
 
-ROOT = Path("/home/eren/Desktop/work/Minecraft-Plugins/IZBans")
-OUT = Path("/tmp/opencode/izbans-photos/out")
+ROOT = Path("/home/eren/Desktop/work/Minecraft-Plugins/AZBans")
+OUT = Path("/tmp/opencode/azbans-photos/out")
 
 readme = (ROOT / "README.md").read_text()
 intro = (ROOT / "INTRODUCTION.md").read_text()
 cfg = (ROOT / "src/main/resources/config.yml").read_text()
 lang = (ROOT / "src/main/resources/lang/en.yml").read_text()
 tmpl = (ROOT / "src/main/resources/templates.yml").read_text()
-banner = (ROOT / "src/main/java/me/eren/izbans/util/BannerArt.java").read_text()
-plugin_src = (ROOT / "src/main/java/me/eren/izbans/IZBansPlugin.java").read_text()
+banner = (ROOT / "src/main/java/me/eren/azbans/util/BannerArt.java").read_text()
+plugin_src = (ROOT / "src/main/java/me/eren/azbans/AZBansPlugin.java").read_text()
 gradle = (ROOT / "build.gradle.kts").read_text()
 
 fails = []
@@ -55,16 +55,16 @@ for rendered, pattern in checks.items():
     check(f"lang format {pattern!r}", pattern in lang_stripped)
 
 # ---- install.jpg: README steps + real boot lines ----
-check("README install step 1", "Put `IZBans.jar` in `plugins/`." in readme)
+check("README install step 1", "Put `AZBans.jar` in `plugins/`." in readme)
 readme_flat = re.sub(r"\s+", " ", readme)
 check("README install step 2",
       "Start the server once. Put your license key in `config.yml` (`license-key`), restart, and edit `config.yml` / `lang/en.yml` at will." in readme_flat)
 check("README requires line", "Requires Paper 26.3 and Java 25." in readme)
-check("README support line", "Join the support Discord in game with `/izbans support`." in readme)
+check("README support line", "Join the support Discord in game with `/azbans support`." in readme)
 check("boot: sync disabled line",
       "Network sync disabled (storage is sqlite or network.sync.enabled=off). Single-server mode." in plugin_src)
 check("boot: enabled line fragments",
-      '"IZBans enabled ("' in plugin_src and '" active bans, "' in plugin_src and '" active mutes)."' in plugin_src)
+      '"AZBans enabled ("' in plugin_src and '" active bans, "' in plugin_src and '" active mutes)."' in plugin_src)
 
 # ---- config.jpg: every key + default exists in shipped config.yml ----
 keys = {
@@ -86,7 +86,7 @@ check("README screens keys", "screens" in readme and "appeal-link" in readme and
 check("README reason-presets + mute.blocked-commands", "reason-presets" in readme and "mute.blocked-commands" in readme)
 
 # ---- features.jpg / hero.jpg claims grounded in README/INTRODUCTION ----
-for frag in ["/tempban", "/izbans ipexempt", "/izbans use", "/izbans staffhistory", "/izbans staffstats",
+for frag in ["/tempban", "/azbans ipexempt", "/azbans use", "/azbans staffhistory", "/azbans staffstats",
              "warn-escalation", "templates.yml", "MySQL", "IPv6"]:
     check(f"claim fragment {frag!r} in README/INTRODUCTION", frag in readme or frag in intro)
 check("templates.yml has escalation ladders", "escalation:" in tmpl)

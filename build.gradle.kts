@@ -54,10 +54,10 @@ tasks.processResources {
 
 tasks.shadowJar {
     archiveClassifier.set("")
-    relocate("com.zaxxer.hikari", "me.eren.izbans.libs.hikari")
-    relocate("org.xerial", "me.eren.izbans.libs.sqlite")
-    relocate("com.mysql", "me.eren.izbans.libs.mysql")
-    relocate("com.google.protobuf", "me.eren.izbans.libs.protobuf")
+    relocate("com.zaxxer.hikari", "me.eren.azbans.libs.hikari")
+    relocate("org.xerial", "me.eren.azbans.libs.sqlite")
+    relocate("com.mysql", "me.eren.azbans.libs.mysql")
+    relocate("com.google.protobuf", "me.eren.azbans.libs.protobuf")
     minimize()
     // Paper provides SLF4J; let Hikari bind to it instead of bundling our own.
     exclude("org/slf4j/**")
@@ -76,7 +76,7 @@ val obfuscateJar by tasks.registering(JavaExec::class) {
     group = "build"
     classpath = proguardTools
     val outDir = layout.buildDirectory.dir("libs-obf").get().asFile.absolutePath
-    args("-injars build/libs/IZBans-${project.version}.jar -outjars $outDir/IZBans-${project.version}.jar -libraryjars")
+    args("-injars build/libs/AZBans-${project.version}.jar -outjars $outDir/AZBans-${project.version}.jar -libraryjars")
     args(configurations.getByName("compileClasspath").files.map { it.absolutePath }.joinToString(":"))
     args("-libraryjars")
     args(File(System.getProperty("java.home"), "jmods").listFiles { f -> f.name.endsWith(".jmod") }!!.map { it.absolutePath }.joinToString(":"))

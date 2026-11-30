@@ -4,7 +4,7 @@ storage:
   mysql:
     host: localhost
     port: 3306
-    database: izbans
+    database: azbans
     username: root
     password: ""
     pool-size: 4

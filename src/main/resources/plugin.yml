@@ -1,14 +1,14 @@
-name: IZBans
+name: AZBans
 version: '${version}'
-main: me.eren.izbans.IZBansPlugin
+main: me.eren.azbans.AZBansPlugin
 api-version: '1.21'
 folia-supported: true
 description: "Punishment management for Paper/Folia/Spigot: temp/perm bans with IP bans, mutes, warns, notes, freeze, teleport, Discord webhook."
 author: ItsAzStudio
 
 commands:
-  izbans:
-    description: IZBans admin commands
+  azbans:
+    description: AZBans admin commands
     aliases: [ab]
   tempban:
     description: Temporarily ban a player
@@ -46,53 +46,53 @@ commands:
     description: Teleport back
 
 permissions:
-  izbans.ban:
+  azbans.ban:
     default: op
-  izbans.unban:
+  azbans.unban:
     default: op
-  izbans.mute:
+  azbans.mute:
     default: op
-  izbans.unmute:
+  azbans.unmute:
     default: op
-  izbans.kick:
+  azbans.kick:
     default: op
-  izbans.warn:
+  azbans.warn:
     default: op
-  izbans.check:
+  azbans.check:
     default: op
-  izbans.history:
+  azbans.history:
     default: op
-  izbans.alts:
+  azbans.alts:
     default: op
-  izbans.banlist:
+  azbans.banlist:
     default: op
-  izbans.note:
+  azbans.note:
     default: op
-  izbans.staffhistory:
+  azbans.staffhistory:
     default: op
-  izbans.staffstats:
+  azbans.staffstats:
     default: op
-  izbans.use:
+  azbans.use:
     default: op
-  izbans.templates:
+  azbans.templates:
     default: op
-  izbans.freeze:
+  azbans.freeze:
     default: op
-  izbans.ipexempt:
+  azbans.ipexempt:
     default: op
-  izbans.reload:
+  azbans.reload:
     default: op
-  izbans.tp:
+  azbans.tp:
     default: op
-  izbans.preview:
+  azbans.preview:
     default: op
-  izbans.view.ip:
+  azbans.view.ip:
     default: op
-  izbans.notify:
+  azbans.notify:
     default: op
-  izbans.exempt:
+  azbans.exempt:
     default: false
-  izbans.exempt.ip:
+  azbans.exempt.ip:
     default: false
-  izbans.exempt.tp:
+  azbans.exempt.tp:
     default: false

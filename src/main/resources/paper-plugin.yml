@@ -1,83 +1,83 @@
-name: IZBans
+name: AZBans
 version: '${version}'
-main: me.eren.izbans.IZBansPlugin
+main: me.eren.azbans.AZBansPlugin
 api-version: '1.21'
 folia-supported: true
 description: "Punishment management for Paper/Folia/Spigot: temp/perm bans with IP bans, mutes, warns, notes, freeze, teleport, Discord webhook."
 author: ItsAzStudio
 permissions:
-  izbans.ban:
+  azbans.ban:
     description: Issue tempbans and permbans
     default: op
-  izbans.unban:
+  azbans.unban:
     description: Lift bans
     default: op
-  izbans.mute:
+  azbans.mute:
     description: Issue tempmutes
     default: op
-  izbans.unmute:
+  azbans.unmute:
     description: Lift mutes
     default: op
-  izbans.kick:
+  azbans.kick:
     description: Kick players
     default: op
-  izbans.warn:
+  azbans.warn:
     description: Issue warnings
     default: op
-  izbans.check:
+  azbans.check:
     description: Check a player's current status
     default: op
-  izbans.history:
+  azbans.history:
     description: View a player's punishment history
     default: op
-  izbans.alts:
+  azbans.alts:
     description: Find other accounts on the same IP
     default: op
-  izbans.banlist:
+  azbans.banlist:
     description: List active bans and mutes
     default: op
-  izbans.note:
+  azbans.note:
     description: Add staff notes
     default: op
-  izbans.staffhistory:
+  azbans.staffhistory:
     description: View what a staff member has issued
     default: op
-  izbans.staffstats:
+  azbans.staffstats:
     description: View staff activity statistics
     default: op
-  izbans.use:
+  azbans.use:
     description: Apply punishment templates
     default: op
-  izbans.templates:
+  azbans.templates:
     description: List punishment templates
     default: op
-  izbans.freeze:
+  azbans.freeze:
     description: Freeze and unfreeze players
     default: op
-  izbans.ipexempt:
+  azbans.ipexempt:
     description: Manage IP ban exemptions
     default: op
-  izbans.reload:
+  azbans.reload:
     description: Reload configuration
     default: op
-  izbans.tp:
+  azbans.tp:
     description: Teleport staff and players
     default: op
-  izbans.preview:
+  azbans.preview:
     description: Preview ban and mute screens
     default: op
-  izbans.view.ip:
+  azbans.view.ip:
     description: See full IP addresses
     default: op
-  izbans.notify:
+  azbans.notify:
     description: Receive staff notifications for punishments
     default: op
-  izbans.exempt:
+  azbans.exempt:
     description: Holder cannot be punished
     default: false
-  izbans.exempt.ip:
+  azbans.exempt.ip:
     description: Holder is skipped by IP bans
     default: false
-  izbans.exempt.tp:
+  azbans.exempt.tp:
     description: Holder cannot be pulled with tphere
     default: false
