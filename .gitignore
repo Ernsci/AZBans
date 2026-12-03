@@ -20,3 +20,9 @@ GEMINI.md
 .claude/
 .opencode/
 .aider*
+
+# Internal / non-public dev artifacts
+tasks/
+tools/
+brag-output*/
+INTRODUCTION.md
