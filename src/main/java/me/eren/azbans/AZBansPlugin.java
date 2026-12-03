@@ -11,7 +11,6 @@ import me.eren.azbans.listener.LoginListener;
 import me.eren.azbans.listener.MuteListener;
 import me.eren.azbans.screens.ScreenRenderer;
 import me.eren.azbans.service.FreezeManager;
-import me.eren.azbans.service.MetricsReporter;
 import me.eren.azbans.service.PlayerKnowledgeService;
 import me.eren.azbans.service.PunishmentService;
 import me.eren.azbans.service.SyncService;
@@ -43,7 +42,6 @@ public final class AZBansPlugin extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         me.eren.azbans.util.BannerArt.print(this);
-        MetricsReporter.start(this, getConfig().getBoolean("metrics.enabled", true));
         FileConfiguration cfg = getConfig();
         this.config = PluginConfig.load(cfg, getLogger());
         this.lang = new LangManager(getDataFolder(), getLogger());
@@ -157,7 +155,6 @@ public final class AZBansPlugin extends JavaPlugin {
         if (sync != null) {
             sync.stop();
         }
-        MetricsReporter.shutdown();
         if (punishments != null) {
             try {
                 db.executor().submit(() -> {

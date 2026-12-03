@@ -96,7 +96,7 @@ days, mute duration), `broadcast.enabled`, `alerts.rejoin-attempt` with
 `timezone`, `permanent-text`, `show-staff`, `staff-hidden-name`,
 `remaining-units`, `remaining-separator`, `remaining-drop-zero`,
 `remaining-seconds-under-minute-only`), `reason-presets` for tab completion,
-`metrics.enabled` (bStats opt-out), and `support.discord-invite`.
+and `support.discord-invite`.
 `lang/en.yml` holds every player-facing string, including the `screens` lists
 in MiniMessage.
 
@@ -131,12 +131,6 @@ in-memory cache. Expired and lifted punishments stay in history.
 Join the support Discord in game with `/azbans support`.
 
 Support: https://discord.gg/MwjpYSA5jg
-
-## Metrics
-
-Self-hosted anonymous usage metrics: the plugin pings your license server
-every 6 hours, and the License Console Overview shows server counts and
-version breakdowns per plugin. `metrics.enabled: false` opts out.
 
 ## Known limits
 

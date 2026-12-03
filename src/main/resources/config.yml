@@ -74,7 +74,5 @@ reason-presets:
   - "Advertising"
   - "Spam"
   - "Inappropriate language"
-metrics:
-  enabled: true
 support:
   discord-invite: ""
