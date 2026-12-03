@@ -26,10 +26,7 @@ configurations.testRuntimeClasspath {
     attributes.attribute(org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
 }
 
-val proguardTools by configurations.creating
-
 dependencies {
-    proguardTools("com.guardsquare:proguard-base:7.10.0")
     compileOnly("io.papermc.paper:paper-api:26.3.build.244-stable")
 
     implementation("com.zaxxer:HikariCP:7.1.0")
@@ -66,23 +63,6 @@ tasks.shadowJar {
 
 tasks.named("jar") { enabled = false }
 tasks.named("build") { dependsOn("shadowJar") }
-
-// Ships the obfuscated jar to customer/ for sale. Source (src/, build.gradle.kts)
-// stays in the repo; customers get only this obfuscated jar + docs.
-
-
-val obfuscateJar by tasks.registering(JavaExec::class) {
-    dependsOn("shadowJar")
-    group = "build"
-    classpath = proguardTools
-    val outDir = layout.buildDirectory.dir("libs-obf").get().asFile.absolutePath
-    args("-injars build/libs/AZBans-${project.version}.jar -outjars $outDir/AZBans-${project.version}.jar -libraryjars")
-    args(configurations.getByName("compileClasspath").files.map { it.absolutePath }.joinToString(":"))
-    args("-libraryjars")
-    args(File(System.getProperty("java.home"), "jmods").listFiles { f -> f.name.endsWith(".jmod") }!!.map { it.absolutePath }.joinToString(":"))
-    args("-include proguard-rules.pro")
-    mainClass.set("proguard.ProGuard")
-}
 
 tasks.withType<xyz.jpenilla.runpaper.task.RunServer>().configureEach {
     minecraftVersion("26.3")

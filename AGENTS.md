@@ -13,7 +13,7 @@ freeze, teleport.
 - Stack: Paper/Spigot API 26.3 compile target, Java 25, Gradle 9.9.0 wrapper; version catalog `gradle/libs.versions.toml`; shaded deps relocated under `libs.*`; run-paper for local testing.
 - Compatibility: Paper and Folia 1.21.x–latest supported; Spigot 1.21.x best-effort (legacy `plugin.yml` + Bukkit command bridge included, but Adventure/MiniMessage UI is Paper-native).
 - **Free plugin (Eren, 2026-11-29)**: no license client, no `license-key`, no license gate. Do not add license checks.
-- Obfuscation: ProGuard after `shadowJar`; ship from `build/libs-obf/`.
+- **Open source (Eren, 2026-12-03)**: no obfuscation. Ship plain `shadowJar` from `build/libs/`; do not add ProGuard/obfuscation.
 - Docs + versioning: ships `README.md` + `INTRODUCTION.md` + `INTRODUCTION.bbcode`. New plugins
   start at `1.0.0`; every update bumps the patch by 1 — jar, `plugin.yml`, banner, and listing must
   agree.
