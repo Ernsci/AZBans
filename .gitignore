@@ -9,3 +9,14 @@ classes/
 local.properties
 
 graphify-out/
+
+# AI tooling
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.cursorrules
+.cursorignore
+.cursor/
+.claude/
+.opencode/
+.aider*
